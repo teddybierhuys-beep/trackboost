@@ -1,0 +1,48 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * End-to-end tests run against a production build on port 3100 with a
+ * SEPARATE test database (TEST_DATABASE_URL), which is wiped on every run.
+ *
+ *   npm run build && npm run test:e2e
+ */
+const PORT = 3100;
+export const TEST_DB = process.env.TEST_DATABASE_URL ?? "postgres://trackboost:trackboost@localhost:5432/trackboost_test";
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+    // Start with the cookie notice dismissed; public.spec checks the notice itself.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "tb_cookie_notice", value: "1" }] }] },
+    screenshot: "only-on-failure",
+    launchOptions: process.env.PW_CHROME_PATH ? { executablePath: process.env.PW_CHROME_PATH } : {},
+  },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
+  ],
+  webServer: {
+    command: `npx next start -p ${PORT}`,
+    port: PORT,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      DATABASE_URL: TEST_DB,
+      APP_URL: `http://localhost:${PORT}`,
+      DEMO_MODE: "false",
+      PAYMENT_PROVIDER: "test",
+      EMAIL_PROVIDER: "outbox",
+      // Dummy values: only used to verify webhook signatures locally, never sent to Stripe.
+      STRIPE_SECRET_KEY: "sk_test_e2e_dummy",
+      STRIPE_WEBHOOK_SECRET: "whsec_e2e_dummy_secret",
+    },
+  },
+});

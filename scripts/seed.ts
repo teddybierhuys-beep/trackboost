@@ -1,0 +1,73 @@
+/**
+ * Seeds the essentials: the three starting packages and the first admin user.
+ * Safe to run more than once. Usage: npm run db:seed
+ *
+ * Needs ADMIN_EMAIL and ADMIN_PASSWORD in .env.local (or the environment).
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+config({ quiet: true });
+
+import bcrypt from "bcryptjs";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as s from "../src/db/schema";
+
+const PACKAGES = [
+  {
+    slug: "basic", name: "BASIC", priceCents: 2900, sortOrder: 1, isHighlighted: false,
+    tagline: "A professional look at your music and a clear plan to promote it.",
+    features: ["Music profile review", "Campaign recommendations", "Basic promotion strategy", "Campaign report"],
+    adSpendNote: "No ads are run in this package.",
+  },
+  {
+    slug: "growth", name: "GROWTH", priceCents: 7900, sortOrder: 2, isHighlighted: true,
+    tagline: "We set up and monitor a social promotion campaign for your release.",
+    features: ["Campaign planning", "Social media promotion setup", "Creative recommendations", "Campaign monitoring", "Performance report"],
+    adSpendNote: "Ad budget is agreed with you separately before launch.",
+  },
+  {
+    slug: "premium", name: "PREMIUM", priceCents: 14900, sortOrder: 3, isHighlighted: false,
+    tagline: "Full campaign management with multiple creatives and ongoing optimisation.",
+    features: ["Full campaign management", "Multiple advertising creatives", "Audience targeting", "Campaign optimization", "Detailed performance report"],
+    adSpendNote: "Ad budget is agreed with you separately before launch.",
+  },
+];
+
+async function main() {
+  const pg = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const db = drizzle(pg, { schema: s });
+
+  for (const p of PACKAGES) {
+    await db.insert(s.packages).values({ ...p, durationDays: 28, adSpendIncluded: false }).onConflictDoNothing({ target: s.packages.slug });
+  }
+  console.log("✓ Packages ready");
+
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password) {
+    console.log("! ADMIN_EMAIL / ADMIN_PASSWORD not set — no admin user created");
+  } else if (password.length < 12) {
+    throw new Error("ADMIN_PASSWORD must be at least 12 characters");
+  } else {
+    const existing = await db.select().from(s.users).where(sql`lower(${s.users.email}) = ${email}`);
+    if (existing.length) {
+      await db.update(s.users).set({ role: "admin" }).where(sql`lower(${s.users.email}) = ${email}`);
+      console.log(`✓ Admin exists: ${email}`);
+    } else {
+      const [u] = await db
+        .insert(s.users)
+        .values({ email, passwordHash: await bcrypt.hash(password, 12), role: "admin", emailVerifiedAt: new Date() })
+        .returning();
+      await db.insert(s.artistProfiles).values({ userId: u.id, artistName: "TrackBoost Admin" });
+      console.log(`✓ Admin created: ${email}`);
+    }
+  }
+  await pg.end();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
