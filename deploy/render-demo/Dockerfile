@@ -9,7 +9,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+# The build only needs a syntactically valid URL; no database is contacted.
+ENV NEXT_TELEMETRY_DISABLED=1 DATABASE_URL=postgres://build:build@127.0.0.1:5432/build
 RUN npm run build && npm prune --omit=dev && npm install --no-save tsx dotenv
 
 FROM node:22-bookworm-slim
