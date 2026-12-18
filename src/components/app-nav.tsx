@@ -1,7 +1,8 @@
 "use client";
 import clsx from "clsx";
 import {
-  ArrowLeftRight, Inbox, LayoutDashboard, LogOut, Mail, Megaphone, Menu, Package, PenSquare, Receipt, ShieldCheck, UserRound, Users, X,
+  ArrowLeftRight, Inbox, LayoutDashboard,
+  ListMusic, LogOut, Mail, Megaphone, Menu, Package, PenSquare, Receipt, ShieldCheck, UserRound, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/actions/auth";
 
-const ICONS = { ArrowLeftRight, Inbox, LayoutDashboard, Mail, Megaphone, Package, PenSquare, Receipt, ShieldCheck, UserRound, Users } satisfies Record<string, LucideIcon>;
+const ICONS = { ArrowLeftRight, Inbox, LayoutDashboard, ListMusic, Mail, Megaphone, Package, PenSquare, Receipt, ShieldCheck, UserRound, Users } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; group?: string };
 

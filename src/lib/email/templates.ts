@@ -4,7 +4,7 @@
  */
 export type EmailContent = { subject: string; html: string; text: string };
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }): EmailContent & { subject: string } {

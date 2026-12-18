@@ -43,7 +43,7 @@ test.describe.serial("access control and data isolation", () => {
 
   test("artists cannot open the admin area", async ({ page }) => {
     await login(page, bob, PASSWORD);
-    for (const path of ["/admin", "/admin/campaigns", `/admin/campaigns/${aliceCampaign}`, "/admin/artists", "/admin/packages"]) {
+    for (const path of ["/admin", "/admin/campaigns", `/admin/campaigns/${aliceCampaign}`, "/admin/artists", "/admin/packages", "/admin/curators", `/admin/campaigns/${aliceCampaign}/pitches`]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/dashboard$/);
     }
@@ -64,7 +64,8 @@ test.describe.serial("access control and data isolation", () => {
     await expect(page.getByRole("heading", { name: "Alice Secret Song" })).toBeVisible();
     await expect(page.getByText("staff only", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Refund" })).toHaveCount(0);
-    for (const path of ["/admin/packages", "/admin/content", "/admin/orders", "/admin/emails"]) {
+    await expect(page.getByRole("link", { name: "Open curator pitches →" })).toHaveCount(0);
+    for (const path of ["/admin/packages", "/admin/content", "/admin/orders", "/admin/emails", "/admin/curators", "/admin/curators/new", `/admin/campaigns/${aliceCampaign}/pitches`]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin$/);
     }

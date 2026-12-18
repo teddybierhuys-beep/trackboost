@@ -40,6 +40,9 @@ export default defineConfig({
       DEMO_MODE: "false",
       PAYMENT_PROVIDER: "test",
       EMAIL_PROVIDER: "outbox",
+      // Fast and small so the "Send all" limits can be tested in seconds.
+      PITCH_INTERVAL_SECONDS: "1",
+      PITCH_DAILY_LIMIT: "2",
       // Dummy values: only used to verify webhook signatures locally, never sent to Stripe.
       STRIPE_SECRET_KEY: "sk_test_e2e_dummy",
       STRIPE_WEBHOOK_SECRET: "whsec_e2e_dummy_secret",

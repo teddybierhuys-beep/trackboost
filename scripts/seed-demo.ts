@@ -66,6 +66,19 @@ async function main() {
     campaignId: live.id, periodStart: day(o), periodEnd: day(o + 6), impressions: imp, clicks: clk, adSpendCents: spend,
     source: "manual" as const, sourceDetail: DEMO, enteredBy: admin?.id ?? null,
   })));
+  // Fictional curators (example.com addresses never receive email) to preview curator pitches.
+  const curatorDemo: [string, string, string[], string[], number | null][] = [
+    ["Indie Nights (demo)", "indie-nights", ["Indie", "Alternative"], ["NL", "BE"], 4200],
+    ["Fresh Finds NL (demo)", "fresh-finds-nl", ["Indie", "Pop"], ["NL"], 1800],
+    ["Bedroom Pop Club (demo)", "bedroom-pop", ["Indie", "Pop", "Lo-fi"], [], 12600],
+    ["Berlin Late Night (demo)", "berlin-late-night", ["Electronic", "Techno"], ["DE"], null],
+  ];
+  await db.insert(s.curators).values(curatorDemo.map(([name, slug, genres, countries, followers], i) => ({
+    name, email: `${slug}@example.com`, playlistName: name.replace(" (demo)", "") + " (demo)",
+    playlistUrl: `https://open.spotify.com/playlist/DEMOplaylist000000000${i + 1}`,
+    submissionSource: `${DEMO}: playlist description says "Submissions welcome, email me".`,
+    genres, countries, followers, notes: DEMO, createdBy: admin?.id ?? null,
+  })));
   console.log(`✓ Demo data added. Sign in as ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   await pg.end();
 }

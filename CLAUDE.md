@@ -67,6 +67,12 @@ tests/unit         Vitest;  tests/e2e  Playwright (wipes TEST_DATABASE_URL)
   checked by magic bytes, served via `/api/files/[id]` with auth checks.
 - Campaigns snapshot `package_name` and `package_price_cents` at submission.
 - Rate limiting is stored in Postgres (`rate_limits`) so it works on serverless.
+- **Curator pitches** (admin only): `curators` (must have a public submission
+  source; opt-out honoured everywhere) and `curator_pitches` (unique per
+  curator + Spotify track ID, so a track is never pitched twice). "Send all"
+  runs in the browser and calls `sendNextPitchAction` per email; the server
+  enforces `PITCH_DAILY_LIMIT`/`PITCH_INTERVAL_SECONDS` under an advisory lock.
+  Pitch text must say no payment is involved; an opt-out line is always added.
 - Submitting a campaign: status `submitted` + order `pending` → checkout. Payment
   success is applied by `markPaymentSucceeded` (idempotent, checks amount).
 

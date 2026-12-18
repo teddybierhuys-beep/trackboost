@@ -10,7 +10,7 @@ decisions. Nothing here has been activated on your behalf.
 | 1 | **Supabase account + project** (free tier is fine to start) | Hosts the PostgreSQL database | `DATABASE_URL` |
 | 2 | **Vercel account** (or any Node.js host) | Hosts the website | Import the repository, set environment variables |
 | 3 | **A domain name** (e.g. trackboost.com) | Website address and sending emails | Vercel domain settings, `APP_URL` |
-| 4 | **Resend account** + verify your domain (DNS records) | Actually deliver emails. Until then emails only appear in Admin → Email outbox | `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` |
+| 4 | **Resend account** + verify your domain (DNS records) | Actually deliver emails. Until then emails only appear in Admin → Email outbox | `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` (where curator replies go) |
 | 5 | **Stripe account** — TEST keys first | Real checkout page (in test mode) | `PAYMENT_PROVIDER=stripe`, `STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_WEBHOOK_SECRET` |
 | 6 | **Company details** | Legal name, address, KvK and VAT numbers | `src/app/(site)/privacy`, `terms` pages |
 | 7 | **Legal review** of Privacy policy and Terms | The texts are templates | Same pages; remove the yellow "template text" notice in `src/components/site/legal.tsx` afterwards |

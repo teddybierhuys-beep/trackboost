@@ -144,6 +144,26 @@ export const metricSchema = z
 export const statusSchema = z.enum(CAMPAIGN_STATUSES);
 
 /** Turns a ZodError into { field: firstMessage }. */
+export const SPOTIFY_PLAYLIST_RE =
+  /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?playlist\/[A-Za-z0-9]{22}(?:\?.*)?$/;
+
+export const curatorSchema = z.object({
+  name: trimmed(120).min(1, "Enter the curator's name."),
+  email,
+  playlistName: trimmed(200).min(1, "Enter the playlist name."),
+  playlistUrl: z.string().trim().max(300).regex(SPOTIFY_PLAYLIST_RE, "Use a Spotify playlist link, e.g. https://open.spotify.com/playlist/…"),
+  submissionSource: trimmed(500).min(5, "Say where the curator publicly asks for submissions (link or short note)."),
+  genres: z.array(z.string().refine((g) => (GENRES as readonly string[]).includes(g), "Unknown genre.")).max(10),
+  countries: z.array(z.string().refine((c) => c in COUNTRIES, "Unknown country.")).max(30),
+  followers: optionalCount,
+  notes: trimmed(2000),
+});
+
+export const pitchEditSchema = z.object({
+  subject: trimmed(200).min(3, "Enter a subject."),
+  body: z.string().trim().min(20, "The message is too short.").max(5000, "Keep the message under 5000 characters."),
+});
+
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {

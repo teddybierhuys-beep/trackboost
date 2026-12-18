@@ -89,6 +89,11 @@ export default async function AdminCampaignPage({ params, searchParams }: { para
           </Section>
         </div>
         <div className="space-y-6">
+          {isAdmin(staff) && (
+            <Section title="Curator pitches" description="Prepare and send pitch emails to playlist curators who invite submissions.">
+              <Link href={`/admin/campaigns/${c.id}/pitches`} className="text-sm font-medium text-violet-400 hover:underline">Open curator pitches →</Link>
+            </Section>
+          )}
           <Section title="Status"><StatusForm campaignId={c.id} status={c.status} /></Section>
           <Section title="Plan & assignment">
             <PlanForm campaignId={c.id} managers={managers} managerId={c.managerId ?? ""} startDate={c.startDate ?? ""} endDate={c.endDate ?? ""} progress={c.progress} />

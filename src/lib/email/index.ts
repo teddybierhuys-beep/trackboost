@@ -21,8 +21,26 @@ export async function sendEmail<T extends TemplateName>(
   template: T,
   params: Parameters<(typeof templates)[T]>[0],
 ) {
-  const { subject, html, text } = (templates[template] as (p: typeof params) => ReturnType<(typeof templates)[T]>)(params);
+  const content = (templates[template] as (p: typeof params) => ReturnType<(typeof templates)[T]>)(params);
+  await deliverEmail({ to, template, ...content });
+}
+
+export type DeliveryResult = { status: "logged" | "sent" | "failed"; outboxId: string; error?: string };
+
+/**
+ * Logs an email in the outbox and delivers it with the configured provider.
+ * Never throws for delivery problems; the result says what happened.
+ */
+export async function deliverEmail(mail: {
+  to: string;
+  template: string;
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+}): Promise<DeliveryResult> {
   const { EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM } = env();
+  const { to, template, subject, html, text, replyTo } = mail;
 
   const [row] = await db
     .insert(emailOutbox)
@@ -32,7 +50,7 @@ export async function sendEmail<T extends TemplateName>(
   if (EMAIL_PROVIDER === "outbox") {
     await db.update(emailOutbox).set({ status: "logged" }).where(eq(emailOutbox.id, row.id));
     if (process.env.NODE_ENV !== "production") console.info(`[email:outbox] ${template} → ${to}: ${subject}`);
-    return;
+    return { status: "logged", outboxId: row.id };
   }
 
   try {
@@ -40,7 +58,7 @@ export async function sendEmail<T extends TemplateName>(
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html, text }),
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!res.ok) throw new Error(body.message ?? `Resend responded ${res.status}`);
@@ -48,12 +66,12 @@ export async function sendEmail<T extends TemplateName>(
       .update(emailOutbox)
       .set({ status: "sent", providerId: body.id ?? null, sentAt: new Date() })
       .where(eq(emailOutbox.id, row.id));
+    return { status: "sent", outboxId: row.id };
   } catch (err) {
     console.error("[email] send failed", err);
-    await db
-      .update(emailOutbox)
-      .set({ status: "failed", error: String(err instanceof Error ? err.message : err).slice(0, 500) })
-      .where(eq(emailOutbox.id, row.id));
+    const error = String(err instanceof Error ? err.message : err).slice(0, 500);
+    await db.update(emailOutbox).set({ status: "failed", error }).where(eq(emailOutbox.id, row.id));
+    return { status: "failed", outboxId: row.id, error };
   }
 }
 

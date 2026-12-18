@@ -21,6 +21,12 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(["outbox", "resend"]).default("outbox"),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("TrackBoost <no-reply@trackboost.example>"),
+  /** Where curator replies to pitch emails go (e.g. your team inbox). Optional. */
+  EMAIL_REPLY_TO: z.string().optional(),
+
+  // Curator pitch emails: safety limits for the "Send all" button.
+  PITCH_DAILY_LIMIT: z.coerce.number().int().min(1).max(200).default(20),
+  PITCH_INTERVAL_SECONDS: z.coerce.number().int().min(0).max(3600).default(30),
 });
 
 export type Env = z.infer<typeof schema>;

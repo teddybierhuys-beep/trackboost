@@ -79,6 +79,8 @@ export const paymentStatus = pgEnum("payment_status", [
 
 export const emailStatus = pgEnum("email_status", ["queued", "sent", "logged", "failed"]);
 export const contactStatus = pgEnum("contact_status", ["new", "read", "archived"]);
+/** A pitch email to a playlist curator. "sending" reserves a send slot while the email goes out. */
+export const pitchStatus = pgEnum("pitch_status", ["draft", "sending", "sent", "failed", "skipped"]);
 
 /* ---------------------------------------------------------------- tables */
 
@@ -326,6 +328,62 @@ export const emailOutbox = pgTable("email_outbox", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
 });
 
+/**
+ * Playlist curators who PUBLICLY invite submissions (submission_source says where).
+ * We never pay curators and never promise placements; opted-out curators are never emailed.
+ */
+export const curators = pgTable(
+  "curators",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    playlistName: text("playlist_name").notNull(),
+    playlistUrl: text("playlist_url").notNull(),
+    /** Where the curator publicly asks for submissions (URL or short description). Required. */
+    submissionSource: text("submission_source").notNull(),
+    genres: jsonb("genres").$type<string[]>().notNull().default([]),
+    countries: jsonb("countries").$type<string[]>().notNull().default([]),
+    /** Follower count as shown on Spotify when the curator was added; null = not known. */
+    followers: integer("followers"),
+    notes: text("notes").notNull().default(""),
+    optedOut: boolean("opted_out").notNull().default(false),
+    optedOutAt: timestamp("opted_out_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("curators_email_idx").on(t.email)],
+);
+
+/** One pitch email per curator per track: the unique index makes repeat pitches impossible. */
+export const curatorPitches = pgTable(
+  "curator_pitches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    curatorId: uuid("curator_id")
+      .notNull()
+      .references(() => curators.id, { onDelete: "cascade" }),
+    /** Spotify track ID (22 chars), so the same song is never pitched twice to a curator. */
+    trackId: text("track_id").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    selected: boolean("selected").notNull().default(true),
+    status: pitchStatus("status").notNull().default("draft"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    sentBy: uuid("sent_by").references(() => users.id, { onDelete: "set null" }),
+    error: text("error"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("curator_pitches_curator_track_idx").on(t.curatorId, t.trackId),
+    index("curator_pitches_campaign_idx").on(t.campaignId),
+    index("curator_pitches_sent_idx").on(t.sentAt),
+  ],
+);
+
 export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),
   count: integer("count").notNull().default(0),
@@ -340,5 +398,7 @@ export type CampaignUpdate = typeof campaignUpdates.$inferSelect;
 export type CampaignMetric = typeof campaignMetrics.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
+export type Curator = typeof curators.$inferSelect;
+export type CuratorPitch = typeof curatorPitches.$inferSelect;
 export type CampaignStatus = (typeof campaignStatus.enumValues)[number];
 export type UserRole = (typeof userRole.enumValues)[number];

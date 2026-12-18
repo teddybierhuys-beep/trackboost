@@ -15,6 +15,13 @@
       "when": 1797358315183,
       "tag": "0001_row_level_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797598878462,
+      "tag": "0002_curators",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ const STAFF_NAV: NavItem[] = [
 ];
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin/orders", label: "Orders & refunds", icon: "Receipt" },
+  { href: "/admin/curators", label: "Curators", icon: "ListMusic" },
   { href: "/admin/emails", label: "Email outbox", icon: "Mail", group: "Inbox" },
   { href: "/admin/packages", label: "Packages", icon: "Package", group: "Settings" },
   { href: "/admin/content", label: "Website content", icon: "PenSquare", group: "Settings" },
@@ -21,7 +22,7 @@ const ADMIN_NAV: NavItem[] = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
   const nav = isAdmin(user)
-    ? [STAFF_NAV[0], STAFF_NAV[1], STAFF_NAV[2], ADMIN_NAV[0], STAFF_NAV[3], ADMIN_NAV[1], ADMIN_NAV[2], ADMIN_NAV[3]]
+    ? [STAFF_NAV[0], STAFF_NAV[1], STAFF_NAV[2], ADMIN_NAV[0], ADMIN_NAV[1], STAFF_NAV[3], ADMIN_NAV[2], ADMIN_NAV[3], ADMIN_NAV[4]]
     : STAFF_NAV;
   return (
     <AppShell nav={nav} badge="Admin" user={{ email: user.email, name: user.artistName, roleLabel: user.role === "admin" ? "Administrator" : "Campaign manager" }}>
