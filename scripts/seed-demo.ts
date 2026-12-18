@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as s from "../src/db/schema";
+import { curatorMatches, defaultPitch, spotifyTrackId } from "../src/lib/pitch-text";
 
 const DEMO_EMAIL = "demo.artist@trackboost.test";
 const DEMO_PASSWORD = "Demo-artist-2026";
@@ -73,11 +74,17 @@ async function main() {
     ["Bedroom Pop Club (demo)", "bedroom-pop", ["Indie", "Pop", "Lo-fi"], [], 12600],
     ["Berlin Late Night (demo)", "berlin-late-night", ["Electronic", "Techno"], ["DE"], null],
   ];
-  await db.insert(s.curators).values(curatorDemo.map(([name, slug, genres, countries, followers], i) => ({
+  const demoCurators = await db.insert(s.curators).values(curatorDemo.map(([name, slug, genres, countries, followers], i) => ({
     name, email: `${slug}@example.com`, playlistName: name.replace(" (demo)", "") + " (demo)",
     playlistUrl: `https://open.spotify.com/playlist/DEMOplaylist000000000${i + 1}`,
     submissionSource: `${DEMO}: playlist description says "Submissions welcome, email me".`,
     genres, countries, followers, notes: DEMO, createdBy: admin?.id ?? null,
+  }))).returning();
+  // Ready-made (unsent) pitch emails for the running demo campaign, so admins see them right away.
+  const trackId = spotifyTrackId(live.spotifyTrackUrl)!;
+  await db.insert(s.curatorPitches).values(demoCurators.filter((cur) => curatorMatches(cur, live)).map((cur) => ({
+    campaignId: live.id, curatorId: cur.id, trackId,
+    ...defaultPitch({ curatorName: cur.name, playlistName: cur.playlistName, trackTitle: live.name, artistName: live.artistName, genre: live.genre, spotifyTrackUrl: live.spotifyTrackUrl, senderName: "The TrackBoost team" }),
   })));
   console.log(`✓ Demo data added. Sign in as ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   await pg.end();
