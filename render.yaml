@@ -1,0 +1,44 @@
+# Production setup on Render (the demo in deploy/render-demo is separate).
+# Payments stay in TEST MODE and email in the outbox until the owner connects
+# Stripe/Resend and explicitly approves going live.
+databases:
+  - name: trackboost-db
+    plan: basic-256mb
+    region: frankfurt
+    postgresMajorVersion: "16"
+    diskSizeGB: 1
+    ipAllowList: []
+
+services:
+  - type: web
+    name: trackboost
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm run db:migrate && npm run db:seed && npm start
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trackboost-db
+          property: connectionString
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: APP_URL
+        value: https://trackboost.onrender.com
+      - key: DEMO_MODE
+        value: "false"
+      - key: PAYMENT_PROVIDER
+        value: test
+      - key: ALLOW_LIVE_PAYMENTS
+        value: "false"
+      - key: EMAIL_PROVIDER
+        value: outbox
+      - key: ADMIN_EMAIL
+        value: admin@trackboost.nl
+      - key: ADMIN_PASSWORD
+        sync: false
