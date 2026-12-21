@@ -1,6 +1,6 @@
 # Production setup on Render (the demo in deploy/render-demo is separate).
-# Payments stay in TEST MODE and email in the outbox until the owner connects
-# Stripe/Resend and explicitly approves going live.
+# Payments use Stripe TEST keys until the owner explicitly approves going live.
+# Email is sent through Resend (RESEND_API_KEY is set in the Render dashboard).
 databases:
   - name: trackboost-db
     plan: basic-256mb
@@ -37,7 +37,9 @@ services:
       - key: ALLOW_LIVE_PAYMENTS
         value: "false"
       - key: EMAIL_PROVIDER
-        value: outbox
+        value: resend
+      - key: EMAIL_FROM
+        value: TrackBoost <no-reply@trackboost.nl>
       - key: ADMIN_EMAIL
         value: admin@trackboost.nl
       - key: ADMIN_PASSWORD
