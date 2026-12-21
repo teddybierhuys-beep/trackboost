@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal";
+import { companyLine } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Terms & conditions" };
 
 export default function TermsPage() {
   return (
     <LegalPage title="Terms & conditions" updated="15 December 2026">
+      <p>{companyLine()} These terms apply to every TrackBoost account, campaign and order.</p>
       <h2>1. Our service</h2>
       <p>TrackBoost provides music marketing services: advertising campaign management, discovery campaigns, playlist outreach, artist branding advice and reporting. We deliver effort and expertise, not a guaranteed outcome.</p>
       <h2>2. No guarantees of streams or placements</h2>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal";
+import { companyLine } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Privacy policy" };
 
@@ -8,7 +9,7 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy policy" updated="15 December 2026">
       <p>TrackBoost (&ldquo;we&rdquo;) respects your privacy. This policy explains which personal data we process, why, and what rights you have under the General Data Protection Regulation (GDPR).</p>
       <h2>Who is responsible</h2>
-      <p>TrackBoost is the data controller. [Company legal name, address, registration number and contact email to be completed.]</p>
+      <p>{companyLine()} It is the data controller for the personal data described here.</p>
       <h2>Which data we process</h2>
       <ul>
         <li><strong>Account data:</strong> email address, password (stored only as a secure hash), role and sign-in times.</li>

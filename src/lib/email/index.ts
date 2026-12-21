@@ -39,8 +39,9 @@ export async function deliverEmail(mail: {
   text: string;
   replyTo?: string;
 }): Promise<DeliveryResult> {
-  const { EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM } = env();
-  const { to, template, subject, html, text, replyTo } = mail;
+  const { EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO } = env();
+  const { to, template, subject, html, text } = mail;
+  const replyTo = mail.replyTo ?? EMAIL_REPLY_TO;
 
   const [row] = await db
     .insert(emailOutbox)
