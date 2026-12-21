@@ -29,7 +29,7 @@ services:
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
       - key: APP_URL
-        value: https://trackboost.onrender.com
+        value: https://trackboost.nl
       - key: DEMO_MODE
         value: "false"
       - key: PAYMENT_PROVIDER
