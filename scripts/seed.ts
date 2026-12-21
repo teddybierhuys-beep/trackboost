@@ -9,7 +9,7 @@ config({ path: ".env.local", quiet: true });
 config({ quiet: true });
 
 import bcrypt from "bcryptjs";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as s from "../src/db/schema";
@@ -55,6 +55,13 @@ async function main() {
     if (existing.length) {
       await db.update(s.users).set({ role: "admin" }).where(sql`lower(${s.users.email}) = ${email}`);
       console.log(`✓ Admin exists: ${email}`);
+      // Recovery for a locked-out owner: set ADMIN_PASSWORD_RESET=true for ONE deploy,
+      // then set it back to false. Resets the password to ADMIN_PASSWORD and signs out everywhere.
+      if (process.env.ADMIN_PASSWORD_RESET === "true") {
+        await db.update(s.users).set({ passwordHash: await bcrypt.hash(password, 12) }).where(eq(s.users.id, existing[0].id));
+        await db.delete(s.sessions).where(eq(s.sessions.userId, existing[0].id));
+        console.log(`! Admin password reset from ADMIN_PASSWORD for ${email}. Set ADMIN_PASSWORD_RESET=false now.`);
+      }
     } else {
       const [u] = await db
         .insert(s.users)
