@@ -14,6 +14,8 @@ const schema = z.object({
   PAYMENT_PROVIDER: z.enum(["test", "stripe"]).default("test"),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Let Stripe Tax add VAT (prices are VAT-inclusive). Turn on only after Stripe Tax is set up. */
+  STRIPE_AUTOMATIC_TAX: z.enum(["true", "false"]).default("false"),
   /** Safety switch. Live keys are refused unless this is exactly "true". */
   ALLOW_LIVE_PAYMENTS: z.enum(["true", "false"]).default("false"),
 

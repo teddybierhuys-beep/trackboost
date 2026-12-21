@@ -31,8 +31,11 @@ export async function startCheckout(order: Order, customerEmail: string): Promis
     return `/checkout/test/${p.id}`;
   }
 
+  const automaticTax = env().STRIPE_AUTOMATIC_TAX === "true";
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
+    // Prices on the site include VAT; Stripe Tax works out the VAT part per country.
+    ...(automaticTax ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true }, billing_address_collection: "required" as const } : {}),
     customer_email: customerEmail,
     client_reference_id: order.id,
     metadata: { orderId: order.id, orderReference: order.reference },
@@ -42,6 +45,7 @@ export async function startCheckout(order: Order, customerEmail: string): Promis
         price_data: {
           currency: order.currency.toLowerCase(),
           unit_amount: order.amountCents,
+          ...(automaticTax ? { tax_behavior: "inclusive" as const } : {}),
           product_data: {
             name: `TrackBoost ${order.packageName} package`,
             description: "Service fee. Advertising spend is billed separately unless included.",
