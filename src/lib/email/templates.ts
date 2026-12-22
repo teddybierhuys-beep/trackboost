@@ -2,10 +2,14 @@
  * Transactional email templates. Each returns subject + HTML + plain text.
  * Keep the HTML simple (tables, inline styles) so it renders in every client.
  */
+import { COMPANY, companyAddress } from "@/lib/company";
+
 export type EmailContent = { subject: string; html: string; text: string };
 
 export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+const FOOTER = `${COMPANY.tradeName} is a trade name of ${COMPANY.legalName}, ${companyAddress}. KvK ${COMPANY.kvk}. Questions? ${COMPANY.email}`;
 
 function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }): EmailContent & { subject: string } {
   const body = paragraphs.map((p) => `<p style="margin:0 0 16px;line-height:1.6;color:#d6d3df">${esc(p)}</p>`).join("");
@@ -13,16 +17,18 @@ function layout(title: string, paragraphs: string[], cta?: { label: string; url:
     ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="display:inline-block;background:#7c5cff;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600">${esc(cta.label)}</a></p>
        <p style="margin:0 0 16px;font-size:12px;color:#8e8a9c">Or paste this link into your browser:<br>${esc(cta.url)}</p>`
     : "";
-  const html = `<!doctype html><html><body style="margin:0;background:#0b0a10;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  // Preheader: the grey preview line in inbox lists. Hidden in the email itself.
+  const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(paragraphs[0] ?? title)}</div>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light"><title>${esc(title)}</title></head><body style="margin:0;background:#0b0a10;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">${preheader}
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0a10;padding:32px 12px"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#14121b;border:1px solid #26232f;border-radius:14px;padding:32px">
 <tr><td>
 <p style="margin:0 0 24px;font-weight:700;font-size:18px;color:#fff;letter-spacing:-0.02em">TrackBoost</p>
 <h1 style="margin:0 0 16px;font-size:22px;color:#fff;letter-spacing:-0.02em">${esc(title)}</h1>
 ${body}${button}
-<p style="margin:24px 0 0;font-size:12px;color:#6f6b7d">TrackBoost — professional music promotion. No bots, no fake streams, no paid placements.</p>
+<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#6f6b7d">TrackBoost — professional music promotion. No bots, no fake streams, no paid placements.<br>${esc(FOOTER)}</p>
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [title, "", ...paragraphs, ...(cta ? ["", `${cta.label}: ${cta.url}`] : []), "", "— TrackBoost"].join("\n");
+  const text = [title, "", ...paragraphs, ...(cta ? ["", `${cta.label}: ${cta.url}`] : []), "", "— TrackBoost", FOOTER].join("\n");
   return { subject: title, html, text };
 }
 
@@ -31,6 +37,7 @@ export const templates = {
     layout(`Welcome to TrackBoost, ${p.name}`, [
       "Your account is ready. From your dashboard you can create a campaign, follow its progress and read your reports.",
       "Please confirm your email address with the separate verification email we just sent you.",
+      "Next step: start your first campaign. It takes about five minutes, and we review every submission personally before anything is charged for advertising.",
     ], { label: "Go to your dashboard", url: p.dashboardUrl }),
 
   verifyEmail: (p: { url: string }) =>
@@ -68,6 +75,25 @@ export const templates = {
       `Campaign ${p.reference} has finished. Your final report and verified results are available in your dashboard.`,
       "Thank you for working with TrackBoost.",
     ], { label: "See your results", url: p.url }),
+
+  campaignUpdate: (p: { campaign: string; reference: string; body: string; hasFile: boolean; url: string }) =>
+    layout(`New update for ${p.campaign}`, [
+      `Your campaign manager posted ${p.hasFile ? "a report" : "an update"} for campaign ${p.reference}:`,
+      p.body.length > 600 ? `${p.body.slice(0, 600)}…` : p.body,
+      ...(p.hasFile ? ["The attached file is available in your dashboard."] : []),
+    ], { label: "Open your campaign", url: p.url }),
+
+  staffNewPayment: (p: { campaign: string; reference: string; artist: string; amount: string; url: string }) =>
+    layout(`New paid campaign: ${p.campaign}`, [
+      `${p.artist} paid ${p.amount} for campaign ${p.reference}. It is waiting for review.`,
+    ], { label: "Review campaign", url: p.url }),
+
+  staffContactMessage: (p: { name: string; email: string; subject: string; message: string; url: string }) =>
+    layout(`Contact form: ${p.subject}`, [
+      `From ${p.name} (${p.email}):`,
+      p.message,
+      "You can reply to this email directly to answer them.",
+    ], { label: "Open messages", url: p.url }),
 
   paymentConfirmed: (p: { reference: string; amount: string; packageName: string; url: string; testMode: boolean }) =>
     layout("Payment confirmed", [

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { contactMessages } from "@/db/schema";
 import type { FormState } from "@/components/ui/form";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { appUrl, sendEmail, staffInbox } from "@/lib/email";
 import { contactSchema, fieldErrors } from "@/lib/validation";
 
 export async function submitContact(_: FormState, form: FormData): Promise<FormState> {
@@ -18,5 +19,8 @@ export async function submitContact(_: FormState, form: FormData): Promise<FormS
   }
   const { name, email, subject, message } = parsed.data;
   await db.insert(contactMessages).values({ name, email, subject, message });
+  // Let the team know right away; replying to the notification answers the sender.
+  const inbox = staffInbox();
+  if (inbox) await sendEmail(inbox, "staffContactMessage", { name, email, subject, message, url: appUrl("/admin/messages") }, { replyTo: email });
   return { ok: true, message: "Thanks! Your message has been sent. We usually reply within two working days." };
 }

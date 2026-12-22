@@ -13,6 +13,20 @@ const optionalUrl = (pattern: RegExp, message: string) =>
 
 export const SPOTIFY_TRACK_RE =
   /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?track\/[A-Za-z0-9]{22}(?:\?.*)?$/;
+/**
+ * Turns the different ways people copy a Spotify track into one clean link:
+ * "spotify:track:ID", links without https://, and links with "?si=…" tracking.
+ * Anything else is returned trimmed, so validation can explain what's wrong.
+ */
+export function normalizeSpotifyTrackUrl(input: string): string {
+  const v = input.trim();
+  const uri = /^spotify:track:([A-Za-z0-9]{22})$/.exec(v);
+  if (uri) return `https://open.spotify.com/track/${uri[1]}`;
+  const m = /^(?:https?:\/\/)?open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?track\/([A-Za-z0-9]{22})(?:[?#].*)?$/i.exec(v);
+  if (m) return `https://open.spotify.com/track/${m[1]}`;
+  return v;
+}
+
 export const SPOTIFY_ARTIST_RE =
   /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?artist\/[A-Za-z0-9]{22}(?:\?.*)?$/;
 const INSTAGRAM_RE = /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?(\?.*)?$/;
@@ -72,8 +86,8 @@ export const campaignSchema = z.object({
   artistName: trimmed(80).min(1, "Enter the artist name."),
   spotifyTrackUrl: z
     .string()
-    .trim()
-    .regex(SPOTIFY_TRACK_RE, "Use a Spotify track link, e.g. https://open.spotify.com/track/…"),
+    .transform(normalizeSpotifyTrackUrl)
+    .pipe(z.string().max(300).regex(SPOTIFY_TRACK_RE, "Use a Spotify track link, e.g. https://open.spotify.com/track/…")),
   genre: z.enum(GENRES, { error: "Choose a genre." }),
   targetCountries: z
     .array(z.string().refine((c) => c in COUNTRIES, "Unknown country."))

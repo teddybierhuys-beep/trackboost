@@ -26,6 +26,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     ? await db.select().from(payments).innerJoin(orders, and(eq(orders.id, payments.orderId), eq(orders.userId, user.id))).orderBy(desc(payments.createdAt))
     : [];
   const lastProvider = (orderId: string) => pays.find((p) => p.payments.orderId === orderId)?.payments;
+  const paidTotal = rows.filter(({ o }) => ["paid", "partially_refunded"].includes(o.status)).reduce((t, { o }) => t + o.amountCents, 0);
+  const refundedTotal = pays.reduce((t, p) => t + p.payments.refundedCents, 0);
 
   return (
     <>
@@ -35,6 +37,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {rows.length === 0 ? (
         <EmptyState icon={<Receipt className="h-5 w-5" />} title="No orders yet" text="When you submit a campaign, its order and payment status appear here." />
       ) : (
+        <>
+        <p className="mb-4 text-sm text-fg-muted">
+          Paid in total: <span className="font-medium tabular-nums text-fg">{money(paidTotal)}</span>
+          {refundedTotal > 0 && <> · Refunded: <span className="tabular-nums text-fg">{money(refundedTotal)}</span></>}
+          <span className="text-fg-subtle"> · Service fees only. Advertising budgets are agreed and reported separately.</span>
+        </p>
         <Section className="[&>div]:p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -64,6 +72,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </table>
           </div>
         </Section>
+        </>
       )}
     </>
   );

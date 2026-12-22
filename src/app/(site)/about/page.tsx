@@ -3,7 +3,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { PageIntro } from "@/components/site/page-intro";
 import { getContent } from "@/lib/content";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = {
+  title: "About",
+  description: "Why TrackBoost exists: transparent, platform-safe music promotion for independent artists, run by a team that never sells streams.",
+  alternates: { canonical: "/about" },
+};
 export const dynamic = "force-dynamic";
 
 export default async function AboutPage() {

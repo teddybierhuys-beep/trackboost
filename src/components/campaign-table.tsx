@@ -5,7 +5,23 @@ import { date, money } from "@/lib/format";
 
 export function CampaignTable({ rows, hrefBase = "/dashboard/campaigns", showArtist = false }: { rows: (Campaign & { ownerEmail?: string })[]; hrefBase?: string; showArtist?: boolean }) {
   return (
-    <div className="overflow-x-auto">
+    <>
+    {/* Phones: simple cards instead of a wide table that needs sideways scrolling. */}
+    <ul className="divide-y divide-white/[0.05] sm:hidden">
+      {rows.map((c) => (
+        <li key={c.id}>
+          <Link href={`${hrefBase}/${c.id}`} className="flex items-start justify-between gap-3 px-5 py-3.5 hover:bg-white/[0.02]">
+            <span className="min-w-0">
+              <span className="block truncate font-medium text-fg">{c.name}</span>
+              <span className="block text-[12px] text-fg-subtle">{showArtist ? `${c.artistName} · ` : ""}{c.packageName} · {money(c.packagePriceCents)}</span>
+              <span className="block text-[12px] text-fg-subtle">{c.startDate ? `${date(c.startDate)} – ${date(c.endDate)}` : "To be scheduled"}</span>
+            </span>
+            <StatusBadge status={c.status} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[680px] text-left text-sm">
         <thead className="text-[12px] text-fg-subtle">
           <tr className="border-b border-white/[0.06]">
@@ -34,5 +50,6 @@ export function CampaignTable({ rows, hrefBase = "/dashboard/campaigns", showArt
         </tbody>
       </table>
     </div>
+    </>
   );
 }

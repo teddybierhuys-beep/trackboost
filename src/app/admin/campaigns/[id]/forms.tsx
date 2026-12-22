@@ -87,6 +87,7 @@ export function UpdateForm({ campaignId }: { campaignId: string }) {
         <label className="flex items-center gap-2"><input type="radio" name="visibility" value="artist" defaultChecked className="accent-violet-600" /> Visible to the artist</label>
         <label className="flex items-center gap-2"><input type="radio" name="visibility" value="internal" className="accent-violet-600" /> Internal note (staff only)</label>
       </fieldset>
+      <label className="flex items-center gap-2 text-sm text-fg-muted"><input type="checkbox" name="notify" defaultChecked className="accent-violet-600" /> Also email the artist (only for updates visible to the artist)</label>
       <SubmitButton pendingLabel="Saving…">Add to timeline</SubmitButton>
     </form>
   );

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { refundOrderAction } from "@/actions/admin";
 import { db } from "@/db";
 import { campaigns, orders, payments, users } from "@/db/schema";
+import { Download } from "lucide-react";
 import { Badge, OrderBadge } from "@/components/ui/badge";
+import { buttonClass } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState, PageHeader, Section } from "@/components/ui/page";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -26,7 +28,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const pays = await db.select().from(payments).orderBy(desc(payments.createdAt));
   return (
     <>
-      <PageHeader title="Orders & refunds" description={<>Payment provider: <Badge tone={paymentProvider() === "test" ? "warning" : "violet"}>{paymentProvider() === "test" ? "Built-in test checkout" : "Stripe"}</Badge></>} />
+      <PageHeader
+        title="Orders & refunds"
+        description={<>Payment provider: <Badge tone={paymentProvider() === "test" ? "warning" : "violet"}>{paymentProvider() === "test" ? "Built-in test checkout" : "Stripe"}</Badge></>}
+        actions={rows.length > 0 && <a href="/admin/orders/export" className={buttonClass("secondary", "sm")}><Download className="h-4 w-4" /> Export CSV</a>}
+      />
       {sp.refunded && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Refund recorded.</p>}
       {sp.error && <p role="alert" className="mb-6 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-danger">{sp.error}</p>}
       {rows.length === 0 ? <EmptyState title="No orders yet" text="Orders are created when artists submit campaigns." /> : (

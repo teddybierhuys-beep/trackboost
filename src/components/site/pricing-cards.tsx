@@ -28,7 +28,7 @@ export function PricingCards({ packages, ctaHref = "/register" }: { packages: Pa
           <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-fg-muted">{p.name}</h3>
           <div className="mt-4 flex items-baseline gap-1.5">
             <span className="text-4xl font-semibold tracking-tight text-fg tabular-nums">{money(p.priceCents, p.currency)}</span>
-            <span className="text-sm text-fg-subtle">service fee</span>
+            <span className="text-sm text-fg-subtle">one-off service fee</span>
           </div>
           {p.tagline && <p className="mt-3 text-sm leading-6 text-fg-muted">{p.tagline}</p>}
           <ul className="mt-6 space-y-3 border-t border-white/[0.06] pt-6">

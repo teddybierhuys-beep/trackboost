@@ -1,20 +1,28 @@
 import { Clock, Mail, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/site/page-intro";
+import { getCurrentUser } from "@/lib/auth/session";
 import { ContactForm } from "./contact-form";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact",
+  description: "Questions about a release, a package or an existing campaign? Send the TrackBoost team a message. We usually reply within two working days.",
+  alternates: { canonical: "/contact" },
+};
 
-export default function ContactPage() {
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ subject?: string }> }) {
+  const sp = await searchParams;
+  const user = await getCurrentUser();
+  const defaults = { name: user?.artistName ?? "", email: user?.email ?? "", subject: (sp.subject ?? "").slice(0, 150) };
   return (
     <>
       <PageIntro eyebrow="Contact" title="Talk to the TrackBoost team" text="Questions about a release, a package or an existing campaign? Send us a message." />
       <div className="container-page grid gap-12 py-16 lg:grid-cols-[1.5fr_1fr]">
-        <div className="card p-6 sm:p-8"><ContactForm /></div>
+        <div className="card p-6 sm:p-8"><ContactForm defaults={defaults} /></div>
         <aside className="space-y-8">
           {[
             { icon: Clock, title: "Response time", text: "We usually reply within two working days." },
-            { icon: Mail, title: "Existing campaign?", text: "Sign in to your dashboard to see updates from your campaign manager." },
+            { icon: Mail, title: "Prefer email?", text: "Write to info@trackboost.nl. For an existing campaign, mention its ID (e.g. TB-AB12CD) so we can find it quickly." },
             { icon: ShieldCheck, title: "Your data", text: "Messages are only used to answer you and are deleted when no longer needed." },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex gap-4">

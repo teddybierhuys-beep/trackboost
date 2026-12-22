@@ -18,7 +18,7 @@ services:
     branch: main
     buildCommand: npm ci && npm run build
     startCommand: npm run db:migrate && npm run db:seed && npm start
-    healthCheckPath: /
+    healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
         fromDatabase:

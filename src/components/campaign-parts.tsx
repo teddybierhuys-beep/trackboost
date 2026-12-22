@@ -6,6 +6,15 @@ import { date, dateTime } from "@/lib/format";
 
 const FLOW = ["submitted", "under_review", "approved", "in_progress", "completed"] as const;
 
+/** What each step means for the artist, shown under the status bar. */
+const STATUS_HELP: Record<(typeof FLOW)[number], string> = {
+  submitted: "We've received your campaign. Once the payment is confirmed, a campaign manager listens to your track, usually within two working days.",
+  under_review: "A campaign manager is reviewing your track and goals. You'll get an email with the decision.",
+  approved: "Your campaign is approved. We're preparing the plan and will confirm the start date here.",
+  in_progress: "Your campaign is running. Updates and verified results appear below as they come in.",
+  completed: "Your campaign has finished. The final report and results are below.",
+};
+
 export function StatusTrack({ status }: { status: Campaign["status"] }) {
   if (status === "rejected" || status === "draft") {
     return (
@@ -17,6 +26,7 @@ export function StatusTrack({ status }: { status: Campaign["status"] }) {
   }
   const current = FLOW.indexOf(status);
   return (
+    <div>
     <ol className="grid grid-cols-5 gap-2" aria-label="Campaign status">
       {FLOW.map((s, i) => (
         <li key={s} aria-current={i === current ? "step" : undefined}>
@@ -28,6 +38,8 @@ export function StatusTrack({ status }: { status: Campaign["status"] }) {
         </li>
       ))}
     </ol>
+    <p className="mt-3 text-[13px] text-fg-muted">{STATUS_HELP[status]}</p>
+    </div>
   );
 }
 

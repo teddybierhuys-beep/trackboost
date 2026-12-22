@@ -1,18 +1,24 @@
 import { Info } from "lucide-react";
 import type { Metadata } from "next";
 import { FaqList } from "@/components/site/faq";
+import { FaqJsonLd } from "@/components/site/json-ld";
 import { PageIntro } from "@/components/site/page-intro";
 import { PricingCards } from "@/components/site/pricing-cards";
 import { getContent } from "@/lib/content";
 import { getActivePackages } from "@/lib/packages";
 
-export const metadata: Metadata = { title: "Pricing" };
+export const metadata: Metadata = {
+  title: "Pricing",
+  description: "TrackBoost packages with a fixed service fee. Advertising spend is always shown separately. No hidden costs, no guaranteed streams.",
+  alternates: { canonical: "/pricing" },
+};
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
   const [{ pricing, faqs }, pkgs] = await Promise.all([getContent("pricing", "faqs"), getActivePackages()]);
   return (
     <>
+      <FaqJsonLd faqs={faqs} />
       <PageIntro eyebrow="Pricing" title="Clear packages. No hidden costs." text={pricing.intro} />
       <div className="container-page py-16">
         <PricingCards packages={pkgs} />

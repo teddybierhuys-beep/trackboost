@@ -42,7 +42,7 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Campaigns" description="Review submissions, manage delivery and publish results." />
       <nav aria-label="Filter by status" className="-mx-1 mb-5 flex gap-1 overflow-x-auto pb-1">
-        {tab("/admin/campaigns", "All", !status && !sp.mine)}
+        {tab("/admin/campaigns", "All", !status && !sp.mine, counts.filter((c) => c.status !== "draft").reduce((t, c) => t + c.n, 0))}
         {tab("/admin/campaigns?mine=1", "Assigned to me", !!sp.mine)}
         {CAMPAIGN_STATUSES.map((s) => tab(`/admin/campaigns?status=${s}`, STATUS_LABEL[s], status === s, n(s)))}
       </nav>

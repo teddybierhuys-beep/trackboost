@@ -20,9 +20,16 @@ export async function sendEmail<T extends TemplateName>(
   to: string,
   template: T,
   params: Parameters<(typeof templates)[T]>[0],
+  opts: { replyTo?: string } = {},
 ) {
   const content = (templates[template] as (p: typeof params) => ReturnType<(typeof templates)[T]>)(params);
-  await deliverEmail({ to, template, ...content });
+  await deliverEmail({ to, template, ...content, replyTo: opts.replyTo });
+}
+
+/** Team inbox for notifications, or null when none is configured. */
+export function staffInbox(): string | null {
+  const { STAFF_NOTIFY_EMAIL, EMAIL_REPLY_TO } = env();
+  return STAFF_NOTIFY_EMAIL || EMAIL_REPLY_TO || null;
 }
 
 export type DeliveryResult = { status: "logged" | "sent" | "failed"; outboxId: string; error?: string };
@@ -38,6 +45,7 @@ export async function deliverEmail(mail: {
   html: string;
   text: string;
   replyTo?: string;
+  headers?: Record<string, string>;
 }): Promise<DeliveryResult> {
   const { EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO } = env();
   const { to, template, subject, html, text } = mail;
@@ -56,11 +64,24 @@ export async function deliverEmail(mail: {
 
   try {
     if (!RESEND_API_KEY) throw new Error("EMAIL_PROVIDER=resend but RESEND_API_KEY is not set");
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
-    });
+    const send = () =>
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+          // Same key on a retry, so Resend never sends the email twice.
+          "Idempotency-Key": row.id,
+        },
+        body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}), ...(mail.headers ? { headers: mail.headers } : {}) }),
+        signal: AbortSignal.timeout(15000),
+      });
+    // One retry after a short pause for temporary problems (network, rate limit, server error).
+    let res = await send().catch(() => null);
+    if (!res || res.status === 429 || res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await send();
+    }
     const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!res.ok) throw new Error(body.message ?? `Resend responded ${res.status}`);
     await db

@@ -139,6 +139,10 @@ export async function sendNextPitch(campaignId: string, staffId: string): Promis
     text,
     html,
     replyTo: env().EMAIL_REPLY_TO,
+    // Lets mail apps show an "unsubscribe" button; it opens a "stop" reply to our inbox.
+    ...(env().EMAIL_REPLY_TO
+      ? { headers: { "List-Unsubscribe": `<mailto:${env().EMAIL_REPLY_TO}?subject=stop>` } }
+      : {}),
   });
   const ok = result.status !== "failed";
   await db

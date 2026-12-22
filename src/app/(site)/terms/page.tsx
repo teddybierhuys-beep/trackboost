@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal";
 import { companyLine } from "@/lib/company";
 
-export const metadata: Metadata = { title: "Terms & conditions" };
+export const metadata: Metadata = {
+  title: "Terms & conditions",
+  description: "The terms that apply to TrackBoost accounts, campaigns, payments and refunds.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   return (

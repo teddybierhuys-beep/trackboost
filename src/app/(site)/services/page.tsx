@@ -5,7 +5,11 @@ import { PageIntro } from "@/components/site/page-intro";
 import { ServiceIcon } from "@/components/site/service-icon";
 import { getContent } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Services" };
+export const metadata: Metadata = {
+  title: "Services",
+  description: "What TrackBoost does for a release: social advertising, discovery campaigns, honest curator outreach and verified reporting. No bots, no paid placements.",
+  alternates: { canonical: "/services" },
+};
 export const dynamic = "force-dynamic";
 
 export default async function ServicesPage() {

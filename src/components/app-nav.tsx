@@ -12,7 +12,7 @@ import { logout } from "@/actions/auth";
 
 const ICONS = { ArrowLeftRight, Inbox, LayoutDashboard, ListMusic, Mail, Megaphone, Package, PenSquare, Receipt, ShieldCheck, UserRound, Users } satisfies Record<string, LucideIcon>;
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; group?: string };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; group?: string; count?: number };
 
 function Items({ items }: { items: NavItem[] }) {
   const path = usePathname();
@@ -37,6 +37,11 @@ function Items({ items }: { items: NavItem[] }) {
             >
               <Icon className={clsx("h-4 w-4", active ? "text-violet-400" : "")} aria-hidden />
               {item.label}
+              {!!item.count && (
+                <span className="ml-auto rounded-full bg-violet-500/20 px-1.5 text-[11px] font-medium tabular-nums text-violet-300">
+                  {item.count}<span className="sr-only"> new</span>
+                </span>
+              )}
             </Link>
           </li>
         );

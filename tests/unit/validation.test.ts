@@ -18,7 +18,7 @@ describe("campaign validation", () => {
   });
   it.each([
     "https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC",
-    "http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+    "https://open.spotify.com.evil.example/track/4uLU6hMCjMI75M1A2tKUQC",
     "https://evil.example/open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
     "https://open.spotify.com/track/short",
     "javascript:alert(1)",

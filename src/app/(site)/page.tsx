@@ -2,6 +2,8 @@ import { ArrowRight, Ban, Check, ShieldCheck, LineChart, Wallet, Target, LayoutD
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FaqList } from "@/components/site/faq";
+import { FaqJsonLd, OrganizationJsonLd } from "@/components/site/json-ld";
+import { env } from "@/lib/env";
 import { HeroVisual } from "@/components/site/hero-visual";
 import { PricingCards } from "@/components/site/pricing-cards";
 import { ServiceIcon } from "@/components/site/service-icon";
@@ -9,6 +11,7 @@ import { getContent } from "@/lib/content";
 import { getActivePackages } from "@/lib/packages";
 
 export const dynamic = "force-dynamic";
+export const metadata = { alternates: { canonical: "/" } };
 
 const BENEFIT_ICONS = [Wallet, LineChart, ShieldCheck, Target, LayoutDashboard, Users];
 
@@ -20,6 +23,8 @@ export default async function HomePage() {
 
   return (
     <>
+      <OrganizationJsonLd url={env().APP_URL} />
+      <FaqJsonLd faqs={faqs} />
       {/* 1. Hero */}
       <section className="relative overflow-hidden">
         <div className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
@@ -45,7 +50,7 @@ export default async function HomePage() {
       </section>
 
       {/* 2. How our promotion works */}
-      <section className="border-y border-white/[0.06] bg-ink-900/60">
+      <section id="how-it-works" className="scroll-mt-16 border-y border-white/[0.06] bg-ink-900/60">
         <div className="container-page grid gap-12 py-20 lg:grid-cols-2 lg:gap-20">
           <div>
             <p className="eyebrow">How it works</p>

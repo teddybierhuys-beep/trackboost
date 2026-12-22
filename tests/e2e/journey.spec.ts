@@ -60,8 +60,9 @@ test.describe.serial("artist + admin campaign journey", () => {
     await expect(page).toHaveURL(/saved=1/);
     await expect(page.getByText("Draft saved.")).toBeVisible();
     await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
-    // Delete the draft (two-step not needed for drafts)
+    // Delete the draft: first click arms the button, second click deletes.
     await page.getByRole("button", { name: "Delete draft" }).click();
+    await page.getByRole("button", { name: "Click again to delete" }).click();
     await expect(page).toHaveURL(/deleted=1/);
   });
 
@@ -116,7 +117,7 @@ test.describe.serial("artist + admin campaign journey", () => {
     await page.locator('input[name="artwork"]').setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: PNG });
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByText("GROWTH — €79")).toBeVisible();
-    await expect(page.getByText("Netherlands, Germany")).toBeVisible();
+    await expect(page.getByText("Germany, Netherlands")).toBeVisible();
     await page.getByRole("button", { name: "Submit & continue to payment" }).click();
 
     await expect(page).toHaveURL(/\/checkout\/test\//);
@@ -185,7 +186,7 @@ test.describe.serial("artist + admin campaign journey", () => {
     await page.getByLabel("Message", { exact: true }).fill("Your Instagram ads are live. First weekly report attached.");
     await page.locator('input[name="file"]').setInputFiles({ name: "week1.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% e2e report\n") });
     await page.getByRole("button", { name: "Add to timeline" }).click();
-    await expect(page.getByText("Update published to the artist.")).toBeVisible();
+    await expect(page.getByText("Update published and emailed to the artist.")).toBeVisible();
 
     // Metrics: invalid, then two valid periods
     await page.getByLabel("Period start").fill("2026-01-05");
@@ -253,6 +254,6 @@ test.describe.serial("artist + admin campaign journey", () => {
     await logout(page);
     await login(page, email, PASSWORD);
     await page.goto("/dashboard/orders");
-    await expect(page.getByText("Refunded")).toBeVisible();
+    await expect(page.getByText("Refunded", { exact: true })).toBeVisible();
   });
 });

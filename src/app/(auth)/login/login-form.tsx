@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "@/actions/auth";
-import { Field, FormMessage, Input, SubmitButton, type FormState } from "@/components/ui/form";
+import { Field, FormMessage, Input, PasswordInput, SubmitButton, type FormState } from "@/components/ui/form";
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
   const [state, action] = useActionState<FormState, FormData>(login, notice ? { ok: true, message: notice } : null);
@@ -15,10 +15,10 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         <Input name="email" type="email" autoComplete="email" defaultValue={state?.values?.email} error={e.email} required autoFocus />
       </Field>
       <Field label="Password" name="password" error={e.password}>
-        <Input name="password" type="password" autoComplete="current-password" error={e.password} required />
+        <PasswordInput name="password" autoComplete="current-password" error={e.password} required />
       </Field>
       <div className="flex justify-end -mt-2">
-        <Link href="/forgot-password" className="text-[13px] text-fg-muted hover:text-fg">Forgot your password?</Link>
+        <Link href="/forgot-password" prefetch={false} className="text-[13px] text-fg-muted hover:text-fg">Forgot your password?</Link>
       </div>
       <SubmitButton className="w-full" pendingLabel="Signing in…">Sign in</SubmitButton>
     </form>

@@ -7,7 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
 import { COUNTRIES, GENRES } from "@/lib/constants";
 import { money } from "@/lib/format";
-import { campaignSchema } from "@/lib/validation";
+import { campaignSchema, normalizeSpotifyTrackUrl } from "@/lib/validation";
+
+const QUICK_COUNTRIES = ["NL", "BE", "DE", "GB", "US", "FR"] as const;
+const MAX_COUNTRIES = 15;
+const TEXT_MAX = 1500;
+
+function Counter({ value, max }: { value: string; max: number }) {
+  return <span className={clsx("tabular-nums", value.length > max * 0.9 ? "text-warning" : "text-fg-subtle")}>{value.length}/{max}</span>;
+}
 
 type Pkg = { id: string; slug: string; name: string; priceCents: number; currency: string; tagline: string; features: string[]; adSpendIncluded: boolean; adSpendNote: string };
 export type WizardValues = {
@@ -34,10 +42,27 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
   const [artworkName, setArtworkName] = useState<string | null>(null);
   const [countryQuery, setCountryQuery] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [dirty, setDirty] = useState(false);
+  const submitting = useRef(false);
+
+  // Warn before closing the tab or navigating away with unsaved answers.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      if (submitting.current) return;
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  // Free the memory used by the artwork preview.
+  useEffect(() => () => { if (artworkPreview) URL.revokeObjectURL(artworkPreview); }, [artworkPreview]);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Server-side errors: show them and jump to the first step that has one.
   useEffect(() => {
+    if (state) submitting.current = false;
     if (state && !state.ok) {
       // The browser clears file inputs after a submit; make that visible.
       setArtworkName(null);
@@ -61,6 +86,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
 
   const set = <K extends keyof WizardValues>(k: K, val: WizardValues[K]) => {
     setV((p) => ({ ...p, [k]: val }));
+    setDirty(true);
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
@@ -106,7 +132,19 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
       </ol>
       <p className="mb-6 text-sm text-fg-muted sm:hidden">Step {step + 1} of {STEPS.length}: {STEPS[step].title}</p>
 
-      <form action={action} noValidate>
+      <form
+        action={action}
+        noValidate
+        onSubmit={() => { submitting.current = true; }}
+        onKeyDown={(e) => {
+          // Enter in a text field goes to the next step instead of submitting the whole form.
+          const t = e.target as HTMLElement;
+          if (e.key === "Enter" && t.tagName === "INPUT" && step < STEPS.length - 1) {
+            e.preventDefault();
+            next();
+          }
+        }}
+      >
         {draftId && <input type="hidden" name="draftId" value={draftId} />}
         <input type="hidden" name="packageId" value={v.packageId} />
         {v.targetCountries.map((c) => <input key={c} type="hidden" name="targetCountries" value={c} />)}
@@ -164,8 +202,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                 <Input name="artistName" value={v.artistName} onChange={(e) => set("artistName", e.target.value)} error={errors.artistName} maxLength={80} />
               </Field>
             </div>
-            <Field label="Spotify track URL" name="spotifyTrackUrl" error={errors.spotifyTrackUrl} hint="In Spotify: ··· → Share → Copy Song Link.">
-              <Input name="spotifyTrackUrl" inputMode="url" placeholder="https://open.spotify.com/track/…" value={v.spotifyTrackUrl} onChange={(e) => set("spotifyTrackUrl", e.target.value.trim())} error={errors.spotifyTrackUrl} />
+            <Field label="Spotify track URL" name="spotifyTrackUrl" error={errors.spotifyTrackUrl} hint="In Spotify: ··· → Share → Copy Song Link. Links with “?si=…” are cleaned up automatically.">
+              <Input name="spotifyTrackUrl" inputMode="url" placeholder="https://open.spotify.com/track/…" value={v.spotifyTrackUrl} onChange={(e) => set("spotifyTrackUrl", e.target.value.trim())} onBlur={(e) => set("spotifyTrackUrl", normalizeSpotifyTrackUrl(e.target.value))} error={errors.spotifyTrackUrl} autoComplete="off" spellCheck={false} />
             </Field>
             <Field label="Genre" name="genre" error={errors.genre}>
               <Select name="genre" value={v.genre} onChange={(e) => set("genre", e.target.value)} error={errors.genre}>
@@ -182,12 +220,24 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
               <p className="mt-1 text-sm text-fg-muted">Choose up to 15 target countries and describe your ideal listener.</p>
             </div>
             <div>
-              <div className="mb-1.5 text-[13px] font-medium text-fg">Target countries</div>
+              <div className="mb-1.5 flex items-baseline justify-between text-[13px] font-medium text-fg">
+                Target countries
+                <span className={clsx("text-xs font-normal tabular-nums", v.targetCountries.length > MAX_COUNTRIES ? "text-danger" : "text-fg-subtle")}>{v.targetCountries.length} of max. {MAX_COUNTRIES} selected</span>
+              </div>
+              <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="text-fg-subtle">Quick add:</span>
+                {QUICK_COUNTRIES.filter((c) => !v.targetCountries.includes(c)).map((c) => (
+                  <button key={c} type="button" onClick={() => set("targetCountries", [...v.targetCountries, c])} className="rounded-full border border-white/10 px-2.5 py-0.5 text-fg-muted hover:border-white/25 hover:text-fg">
+                    + {COUNTRIES[c]}
+                  </button>
+                ))}
+                {v.targetCountries.length > 0 && <button type="button" onClick={() => set("targetCountries", [])} className="ml-1 text-fg-subtle underline-offset-2 hover:text-fg hover:underline">Clear all</button>}
+              </div>
               {v.targetCountries.length > 0 && (
                 <div className="mb-3 flex flex-wrap gap-1.5">
                   {v.targetCountries.map((c) => (
                     <button key={c} type="button" onClick={() => set("targetCountries", v.targetCountries.filter((x) => x !== c))} className="flex items-center gap-1.5 rounded-full bg-violet-500/15 py-1 pl-3 pr-2 text-xs text-violet-400 ring-1 ring-inset ring-violet-500/25 hover:bg-violet-500/25">
-                      {COUNTRIES[c]} <X className="h-3 w-3" aria-label="Remove" />
+                      {COUNTRIES[c]} <X className="h-3 w-3" aria-hidden /><span className="sr-only">(remove)</span>
                     </button>
                   ))}
                 </div>
@@ -198,6 +248,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                   <input aria-label="Search countries" placeholder="Search countries" value={countryQuery} onChange={(e) => setCountryQuery(e.target.value)} className="h-10 w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none" />
                 </div>
                 <div className="grid max-h-56 grid-cols-1 overflow-y-auto p-1.5 sm:grid-cols-2 md:grid-cols-3">
+                  {countryList.length === 0 && <p className="col-span-full px-2.5 py-2 text-sm text-fg-subtle">No country matches “{countryQuery}”.</p>}
                   {countryList.map(([code, name]) => {
                     const checked = v.targetCountries.includes(code);
                     return (
@@ -216,8 +267,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
               </div>
               {errors.targetCountries && <p className="mt-1.5 text-xs text-danger">{errors.targetCountries}</p>}
             </div>
-            <Field label="Ideal audience" name="audienceDescription" error={errors.audienceDescription} hint="Age, interests, similar artists, where they listen. The more specific, the better.">
-              <Textarea name="audienceDescription" value={v.audienceDescription} onChange={(e) => set("audienceDescription", e.target.value)} error={errors.audienceDescription} maxLength={1500} placeholder="e.g. 18–30 year olds who listen to Tame Impala and Glass Animals, interested in festivals and vinyl…" />
+            <Field label="Ideal audience" name="audienceDescription" error={errors.audienceDescription} hint={<span className="flex justify-between gap-3"><span>Age, interests, similar artists, where they listen. The more specific, the better.</span><Counter value={v.audienceDescription} max={TEXT_MAX} /></span>}>
+              <Textarea name="audienceDescription" value={v.audienceDescription} onChange={(e) => set("audienceDescription", e.target.value)} error={errors.audienceDescription} maxLength={TEXT_MAX} placeholder="e.g. 18–30 year olds who listen to Tame Impala and Glass Animals, interested in festivals and vinyl…" />
             </Field>
           </div>
 
@@ -227,8 +278,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
               <h2 className="text-lg font-semibold text-fg">Goals and artwork</h2>
               <p className="mt-1 text-sm text-fg-muted">What would make this campaign a success for you?</p>
             </div>
-            <Field label="Campaign goals" name="goals" error={errors.goals}>
-              <Textarea name="goals" value={v.goals} onChange={(e) => set("goals", e.target.value)} error={errors.goals} maxLength={1500} placeholder="e.g. Grow followers in Germany ahead of my EP, test which audience responds best, build a pre-save list…" />
+            <Field label="Campaign goals" name="goals" error={errors.goals} hint={<span className="flex justify-between gap-3"><span>One or two concrete goals help us plan the right mix.</span><Counter value={v.goals} max={TEXT_MAX} /></span>}>
+              <Textarea name="goals" value={v.goals} onChange={(e) => set("goals", e.target.value)} error={errors.goals} maxLength={TEXT_MAX} placeholder="e.g. Grow followers in Germany ahead of my EP, test which audience responds best, build a pre-save list…" />
             </Field>
             <div>
               <div className="mb-1.5 flex items-baseline justify-between text-[13px] font-medium text-fg">Promotional artwork <span className="text-xs font-normal text-fg-subtle">Optional · PNG, JPG or WebP · max 5 MB</span></div>
@@ -278,7 +329,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                 ["Artist", v.artistName, 1],
                 ["Spotify track", v.spotifyTrackUrl, 1],
                 ["Genre", v.genre, 1],
-                ["Target countries", v.targetCountries.map((c) => COUNTRIES[c]).join(", "), 2],
+                ["Target countries", v.targetCountries.map((c) => COUNTRIES[c]).sort().join(", "), 2],
                 ["Ideal audience", v.audienceDescription, 2],
                 ["Goals", v.goals, 3],
                 ["Artwork", artworkName ?? (hasArtwork ? "Uploaded" : "None"), 3],

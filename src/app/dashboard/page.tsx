@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sum } from "drizzle-orm";
-import { CheckCircle2, Megaphone, Plus } from "lucide-react";
+import { CheckCircle2, CreditCard, FileText, Megaphone, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/db";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string; verified?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const [list, [spend], activity] = await Promise.all([
+  const [list, [spend], activity, unpaid] = await Promise.all([
     db.select().from(campaigns).where(eq(campaigns.userId, user.id)).orderBy(desc(campaigns.updatedAt)),
     db.select({ total: sum(orders.amountCents) }).from(orders).where(and(eq(orders.userId, user.id), inArray(orders.status, ["paid", "partially_refunded"]))),
     db
@@ -27,7 +27,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       .where(and(eq(campaigns.userId, user.id), eq(campaignUpdates.visibility, "artist")))
       .orderBy(desc(campaignUpdates.createdAt))
       .limit(8),
+    db
+      .select({ campaignId: campaigns.id, name: campaigns.name, amount: orders.amountCents, currency: orders.currency })
+      .from(orders)
+      .innerJoin(campaigns, eq(campaigns.id, orders.campaignId))
+      .where(and(eq(orders.userId, user.id), inArray(orders.status, ["pending", "failed", "cancelled"]), inArray(campaigns.status, ["submitted"]))),
   ]);
+  const drafts = list.filter((c) => c.status === "draft");
   const active = list.filter((c) => (ACTIVE_STATUSES as readonly string[]).includes(c.status));
   const completed = list.filter((c) => c.status === "completed");
   const nextEnd = active.map((c) => c.endDate).filter(Boolean).sort()[0];
@@ -41,12 +47,24 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       />
       {sp.verified && <p role="status" className="mb-6 flex items-center gap-2 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"><CheckCircle2 className="h-4 w-4" /> Your email address is confirmed.</p>}
       <EmailVerifyBanner verified={!!user.emailVerifiedAt} email={user.email} />
+      {unpaid.map((o) => (
+        <div key={o.campaignId} className="mb-4 flex flex-col gap-3 rounded-xl border border-warning/25 bg-warning/[0.07] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5 text-fg-muted"><CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><span><span className="font-medium text-warning">Payment pending</span> for “{o.name}” ({money(o.amount, o.currency)}). We start reviewing once it’s paid.</span></p>
+          <ButtonLink href={`/dashboard/campaigns/${o.campaignId}`} size="sm">Complete payment</ButtonLink>
+        </div>
+      ))}
+      {drafts.length > 0 && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5 text-fg-muted"><FileText className="mt-0.5 h-4 w-4 shrink-0" /><span>You have {drafts.length === 1 ? `a draft: “${drafts[0].name}”` : `${drafts.length} drafts`}. Finish and submit when you’re ready.</span></p>
+          <ButtonLink href={drafts.length === 1 ? `/dashboard/campaigns/new?draft=${drafts[0].id}` : "/dashboard/campaigns"} size="sm" variant="secondary">{drafts.length === 1 ? "Continue draft" : "View drafts"}</ButtonLink>
+        </div>
+      )}
 
       <div className="card mb-6 grid grid-cols-2 gap-6 p-6 lg:grid-cols-4">
         <Stat label="Active campaigns" value={active.length} />
         <Stat label="Completed" value={completed.length} />
         <Stat label="Total spent" value={money(Number(spend?.total ?? 0))} hint="Paid service fees" />
-        <Stat label="Next campaign end" value={<span className="text-lg">{nextEnd ? date(nextEnd) : "—"}</span>} />
+        <Stat label="Next campaign end" value={<span className="text-lg">{nextEnd ? date(nextEnd) : "Not scheduled yet"}</span>} />
       </div>
 
       {list.length === 0 ? (

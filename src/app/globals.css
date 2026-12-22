@@ -82,3 +82,13 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Printing a campaign page (e.g. as a PDF report): hide navigation and buttons, use paper colours. */
+@media print {
+  aside, nav, header[class*="sticky"], footer, .no-print, button, [role="region"][aria-label="Cookie notice"] { display: none !important; }
+  body { background: #fff !important; color: #111 !important; }
+  .card { border-color: #ddd !important; background: #fff !important; box-shadow: none !important; break-inside: avoid; }
+  .text-fg, .text-fg-muted, .text-fg-subtle { color: #222 !important; }
+  main { padding: 0 !important; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; }
+}

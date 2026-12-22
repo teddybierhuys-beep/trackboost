@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { Check, CreditCard, Pencil, Trash2 } from "lucide-react";
+import { Check, CreditCard, MessageCircle, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +10,8 @@ import { CampaignAnalytics } from "@/components/campaign-analytics";
 import { CampaignDetails, ProgressBar, StatusTrack, Timeline } from "@/components/campaign-parts";
 import { OrderBadge, StatusBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { PageHeader, Section } from "@/components/ui/page";
 import { requireUser } from "@/lib/auth/guards";
 import { getCampaignForViewer, getCampaignMetrics, getCampaignOrders, getCampaignTimeline } from "@/lib/campaigns";
@@ -41,16 +43,18 @@ export default async function CampaignDetailPage({ params, searchParams }: { par
       <PageHeader
         eyebrow={<Link href="/dashboard/campaigns" className="hover:text-fg">Campaigns</Link>}
         title={c.name}
-        description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><StatusBadge status={c.status} /></span>}
+        description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><CopyButton value={c.reference} label="Copy campaign ID" /><StatusBadge status={c.status} /></span>}
         actions={
           c.status === "draft" ? (
             <>
-              <form action={deleteDraft}><input type="hidden" name="campaignId" value={c.id} /><Button variant="ghost"><Trash2 className="h-4 w-4" /> Delete draft</Button></form>
+              <form action={deleteDraft}><input type="hidden" name="campaignId" value={c.id} /><ConfirmButton label="Delete draft" confirmLabel="Click again to delete" size="md" /></form>
               <ButtonLink href={`/dashboard/campaigns/new?draft=${c.id}`}><Pencil className="h-4 w-4" /> Continue editing</ButtonLink>
             </>
           ) : unpaid && !paid ? (
             <form action={payOrder}><input type="hidden" name="orderId" value={unpaid.id} /><Button><CreditCard className="h-4 w-4" /> Complete payment</Button></form>
-          ) : null
+          ) : (
+            <ButtonLink variant="secondary" href={`/contact?subject=${encodeURIComponent(`Question about campaign ${c.reference}`)}`}><MessageCircle className="h-4 w-4" /> Ask a question</ButtonLink>
+          )
         }
       />
       {sp.saved && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Draft saved. You can continue editing it any time.</p>}
@@ -85,7 +89,7 @@ export default async function CampaignDetailPage({ params, searchParams }: { par
           {c.artworkFileId && (
             <Section title="Artwork">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/files/${c.artworkFileId}`} alt={`Artwork for ${c.name}`} className="aspect-square w-full rounded-lg object-cover" />
+              <img src={`/api/files/${c.artworkFileId}`} alt={`Artwork for ${c.name}`} className="aspect-square w-full rounded-lg object-cover" loading="lazy" decoding="async" />
             </Section>
           )}
           {campaignOrders.length > 0 && (

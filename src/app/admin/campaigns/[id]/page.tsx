@@ -43,7 +43,8 @@ export default async function AdminCampaignPage({ params, searchParams }: { para
       <PageHeader
         eyebrow={<Link href="/admin/campaigns" className="hover:text-fg">Campaigns</Link>}
         title={c.name}
-        description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><StatusBadge status={c.status} /><span>by <Link href={`/admin/artists/${c.userId}`} className="text-fg hover:text-violet-400">{c.artistName}</Link> · {owner?.email}</span></span>}
+        description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><StatusBadge status={c.status} /><span>by <Link href={`/admin/artists/${c.userId}`} className="text-fg hover:text-violet-400">{c.artistName}</Link> · {owner?.email ? <a href={`mailto:${owner.email}?subject=${encodeURIComponent(`Your campaign ${c.reference}`)}`} className="hover:text-fg hover:underline">{owner.email}</a> : null}</span></span>}
+        actions={<a href={c.spotifyTrackUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[13px] text-fg hover:border-white/20">Listen on Spotify ↗</a>}
       />
       {sp.changed && sp.changed in STATUS_LABEL && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Status changed to {STATUS_LABEL[sp.changed as keyof typeof STATUS_LABEL]}.{sp.notified ? " The artist was emailed." : ""}</p>}
       {sp.refunded && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Refund recorded.</p>}

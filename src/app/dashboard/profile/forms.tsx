@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { changePassword, deleteAccount, updateProfile } from "@/actions/profile";
-import { Field, FormMessage, Input, Select, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
+import { Field, FormMessage, Input, PasswordInput, Select, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
 import { COUNTRIES, GENRES } from "@/lib/constants";
 
 type Profile = { artistName: string; country: string; genre: string; spotifyUrl: string; instagramUrl: string; tiktokUrl: string; bio: string };
@@ -40,8 +40,8 @@ export function PasswordForm() {
   return (
     <form action={action} className="space-y-5" noValidate>
       <FormMessage state={state} />
-      <Field label="Current password" name="currentPassword" error={e.currentPassword}><Input name="currentPassword" type="password" autoComplete="current-password" error={e.currentPassword} /></Field>
-      <Field label="New password" name="newPassword" error={e.newPassword} hint="At least 10 characters, with a letter and a number."><Input name="newPassword" type="password" autoComplete="new-password" error={e.newPassword} /></Field>
+      <Field label="Current password" name="currentPassword" error={e.currentPassword}><PasswordInput name="currentPassword" autoComplete="current-password" error={e.currentPassword} /></Field>
+      <Field label="New password" name="newPassword" error={e.newPassword} hint="At least 10 characters, with a letter and a number."><PasswordInput name="newPassword" autoComplete="new-password" error={e.newPassword} showRules /></Field>
       <SubmitButton variant="secondary" pendingLabel="Saving…">Change password</SubmitButton>
     </form>
   );

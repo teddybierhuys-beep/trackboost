@@ -1,8 +1,8 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { orders, payments, users, type Order } from "@/db/schema";
-import { appUrl, sendEmail } from "@/lib/email";
+import { campaigns, orders, payments, users, type Order } from "@/db/schema";
+import { appUrl, sendEmail, staffInbox } from "@/lib/email";
 import { env } from "@/lib/env";
 import { money } from "@/lib/format";
 import { shortCode } from "@/lib/ids";
@@ -98,6 +98,20 @@ export async function markPaymentSucceeded(paymentId: string, opts: { amountCent
         url: appUrl("/dashboard/orders"),
         testMode: result.provider === "test" || isTestMode(),
       });
+    }
+    // Tell the team a paid campaign is waiting for review.
+    const inbox = staffInbox();
+    if (inbox && result.order.campaignId) {
+      const [c] = await db.select().from(campaigns).where(eq(campaigns.id, result.order.campaignId));
+      if (c) {
+        await sendEmail(inbox, "staffNewPayment", {
+          campaign: c.name,
+          reference: c.reference,
+          artist: c.artistName,
+          amount: money(result.order.amountCents, result.order.currency) + (result.provider === "test" || isTestMode() ? " (test mode)" : ""),
+          url: appUrl(`/admin/campaigns/${c.id}`),
+        });
+      }
     }
   }
   return result;

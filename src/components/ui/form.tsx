@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { AlertCircle, Check, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { buttonClass } from "./button";
 
@@ -49,14 +49,60 @@ export function Field({
 }
 
 export function Input({ className, error, ...props }: ComponentProps<"input"> & { error?: string }) {
+  // Email fields: no auto-capitalisation or spell check on phones, and the email keyboard.
+  const emailProps = props.type === "email" ? { autoCapitalize: "none", spellCheck: false, inputMode: "email" as const } : {};
   return (
     <input
+      {...emailProps}
       id={props.name}
       aria-invalid={!!error}
       aria-describedby={error ? `${props.name}-error` : undefined}
       className={clsx(control, "h-10", className)}
       {...props}
     />
+  );
+}
+
+/** Password field with a show/hide button, and optionally a live checklist of the password rules. */
+export function PasswordInput({ error, showRules, className, ...props }: Omit<ComponentProps<"input">, "type"> & { error?: string; showRules?: boolean }) {
+  const [visible, setVisible] = useState(false);
+  const [value, setValue] = useState("");
+  const rules = [
+    { ok: value.length >= 10, label: "10+ characters" },
+    { ok: /[a-zA-Z]/.test(value), label: "a letter" },
+    { ok: /[0-9]/.test(value), label: "a number" },
+  ];
+  return (
+    <>
+      <div className="relative">
+        <Input
+          {...props}
+          type={visible ? "text" : "password"}
+          error={error}
+          className={clsx("pr-11", className)}
+          onChange={(e) => { setValue(e.target.value); props.onChange?.(e); }}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((x) => !x)}
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-fg-subtle hover:text-fg"
+        >
+          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
+      {showRules && value.length > 0 && (
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label="Password requirements">
+          {rules.map((r) => (
+            <li key={r.label} className={clsx("flex items-center gap-1", r.ok ? "text-success" : "text-fg-subtle")}>
+              <Check className={clsx("h-3 w-3", !r.ok && "opacity-30")} aria-hidden />
+              {r.label}<span className="sr-only">{r.ok ? " (done)" : " (missing)"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -89,11 +135,13 @@ export function SubmitButton({
   variant = "primary",
   size = "md",
   className,
+  disabled,
   ...rest
 }: ComponentProps<"button"> & { pendingLabel?: string; variant?: "primary" | "secondary" | "danger" | "ghost"; size?: "sm" | "md" | "lg" }) {
   const { pending } = useFormStatus();
+  // `disabled` from props must not override the pending state, or a second click could submit twice.
   return (
-    <button type="submit" disabled={pending} className={buttonClass(variant, size, className)} {...rest}>
+    <button type="submit" {...rest} disabled={pending || disabled} aria-busy={pending || undefined} className={buttonClass(variant, size, className)}>
       {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
       {pending ? pendingLabel ?? children : children}
     </button>

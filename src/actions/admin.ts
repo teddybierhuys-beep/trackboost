@@ -124,8 +124,13 @@ export async function addCampaignUpdate(_: FormState, form: FormData): Promise<F
     body,
     fileId,
   });
+  const notify = visibility === "artist" && form.get("notify") === "on";
+  if (notify) {
+    const { c, email } = await campaignWithOwner(id);
+    await sendEmail(email, "campaignUpdate", { campaign: c.name, reference: c.reference, body, hasFile: !!fileId, url: appUrl(`/dashboard/campaigns/${id}`) });
+  }
   revalidatePath(`/admin/campaigns/${id}`);
-  return { ok: true, message: visibility === "internal" ? "Internal note added (not visible to the artist)." : "Update published to the artist." };
+  return { ok: true, message: visibility === "internal" ? "Internal note added (not visible to the artist)." : notify ? "Update published and emailed to the artist." : "Update published to the artist." };
 }
 
 export async function addMetrics(_: FormState, form: FormData): Promise<FormState> {

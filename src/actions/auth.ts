@@ -8,6 +8,7 @@ import { dummyHash, hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, destroyAllSessions, destroySession, getCurrentUser } from "@/lib/auth/session";
 import { consumeToken, issueToken } from "@/lib/auth/tokens";
 import { appUrl, sendEmail } from "@/lib/email";
+import { cleanupExpiredRows } from "@/lib/cleanup";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { email as emailSchema, fieldErrors, loginSchema, registerSchema, resetSchema } from "@/lib/validation";
 
@@ -59,6 +60,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
 }
 
 export async function login(_: FormState, form: FormData): Promise<FormState> {
+  cleanupExpiredRows();
   const raw = { email: String(form.get("email") ?? ""), password: String(form.get("password") ?? "") };
   const values = { email: raw.email };
   const parsed = loginSchema.safeParse(raw);

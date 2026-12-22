@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal";
 
-export const metadata: Metadata = { title: "Cookie policy" };
+export const metadata: Metadata = {
+  title: "Cookie policy",
+  description: "TrackBoost only uses cookies that are strictly necessary to sign in and keep the site secure. No tracking or advertising cookies.",
+  alternates: { canonical: "/cookies" },
+};
 
 export default function CookiesPage() {
   return (
