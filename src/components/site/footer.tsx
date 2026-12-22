@@ -31,7 +31,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/[0.06]">
         <div className="container-page flex flex-col gap-2 py-6 text-xs text-fg-subtle sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} TrackBoost, a trade name of {COMPANY.legalName}, {companyAddress}. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} TrackBoost, a trade name of {COMPANY.legalName}, {companyAddress} · KvK {COMPANY.kvk} · VAT {COMPANY.vat}. All rights reserved.</p>
           <p>We never sell streams, use bots or pay for playlist placements.</p>
         </div>
       </div>

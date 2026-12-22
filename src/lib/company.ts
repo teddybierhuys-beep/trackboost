@@ -9,8 +9,8 @@ export const COMPANY = {
   postcode: "2565 CC",
   city: "Den Haag",
   country: "the Netherlands",
-  kvk: "",
-  vat: "",
+  kvk: "72568089",
+  vat: "NL859156059B01",
   email: "info@trackboost.nl",
 } as const;
 
