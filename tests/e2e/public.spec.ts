@@ -72,3 +72,15 @@ test.describe("public website", () => {
     expect(res.headers()["x-powered-by"]).toBeUndefined();
   });
 });
+
+test("search engines may index public pages but not private areas", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /admin");
+  expect(robots).toContain("Disallow: /dashboard");
+  expect(robots).toContain("Sitemap:");
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("/pricing</loc>");
+  expect(sitemap).not.toContain("/admin");
+  const og = await request.get("/opengraph-image");
+  expect(og.headers()["content-type"]).toBe("image/png");
+});

@@ -3,10 +3,16 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
+const SITE_DESCRIPTION =
+  "Reach real listeners with transparent, platform-safe music promotion: social advertising, discovery campaigns, playlist outreach and verified reporting.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  applicationName: "TrackBoost",
+  openGraph: { type: "website", siteName: "TrackBoost", locale: "en", description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image" },
   title: { default: "TrackBoost — Professional music promotion for independent artists", template: "%s · TrackBoost" },
-  description:
-    "Reach real listeners with transparent, platform-safe music promotion: social advertising, discovery campaigns, playlist outreach and verified reporting.",
+  description: SITE_DESCRIPTION,
   icons: { icon: "/icon.svg" },
 };
 

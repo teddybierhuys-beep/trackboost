@@ -29,7 +29,16 @@ export async function sentInLast24h(): Promise<number> {
   return r?.n ?? 0;
 }
 
+/** A pitch stuck in "sending" (e.g. the server restarted mid-send) is marked failed after 10 minutes. */
+async function releaseStuckPitches() {
+  await db
+    .update(curatorPitches)
+    .set({ status: "failed", error: "Sending was interrupted. Check the Email outbox before trying again." })
+    .where(and(eq(curatorPitches.status, "sending"), sql`${curatorPitches.sentAt} < now() - interval '10 minutes'`));
+}
+
 export async function getCampaignPitches(campaignId: string) {
+  await releaseStuckPitches();
   return db
     .select({ pitch: curatorPitches, curator: curators })
     .from(curatorPitches)

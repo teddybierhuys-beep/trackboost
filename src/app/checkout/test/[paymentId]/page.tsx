@@ -11,7 +11,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { money } from "@/lib/format";
 import { paymentProvider } from "@/lib/payments";
 
-export const metadata: Metadata = { title: "Test checkout" };
+export const metadata: Metadata = { title: "Test checkout", robots: { index: false } };
 
 export default async function TestCheckoutPage({ params }: { params: Promise<{ paymentId: string }> }) {
   if (paymentProvider() !== "test") notFound();

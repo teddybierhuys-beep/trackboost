@@ -21,5 +21,13 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "local").trim();
+  // Headers set by the edge network (Cloudflare in front of Render, Vercel) can't be faked
+  // by the visitor; x-forwarded-for is only the fallback.
+  return (
+    h.get("cf-connecting-ip") ??
+    h.get("true-client-ip") ??
+    h.get("x-real-ip") ??
+    h.get("x-forwarded-for")?.split(",")[0] ??
+    "local"
+  ).trim();
 }

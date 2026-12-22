@@ -95,6 +95,8 @@ export async function requestPasswordReset(_: FormState, form: FormData): Promis
     message: "If an account exists for that email, we've sent a link to reset your password. It's valid for 1 hour.",
   };
   if (!(await rateLimit(`reset:${await clientIp()}`, 5, 3600))) return done;
+  // Also per address, so nobody can flood one inbox with reset emails from many IPs.
+  if (!(await rateLimit(`reset-email:${parsed.data}`, 3, 3600))) return done;
   const user = await findUserByEmail(parsed.data);
   if (user) {
     const token = await issueToken(user.id, "reset_password");

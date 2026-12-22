@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import type { NavItem } from "@/components/app-nav";
 import { requireUser, isStaff } from "@/lib/auth/guards";
@@ -8,6 +9,8 @@ const NAV: NavItem[] = [
   { href: "/dashboard/orders", label: "Orders & payments", icon: "Receipt" },
   { href: "/dashboard/profile", label: "Profile", icon: "UserRound" },
 ];
+
+export const metadata: Metadata = { robots: { index: false } };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("/dashboard");
