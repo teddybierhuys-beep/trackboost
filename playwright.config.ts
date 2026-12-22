@@ -40,6 +40,7 @@ export default defineConfig({
       DEMO_MODE: "false",
       PAYMENT_PROVIDER: "test",
       EMAIL_PROVIDER: "outbox",
+      STAFF_NOTIFY_EMAIL: "team@e2e.test",
       // Fast and small so the "Send all" limits can be tested in seconds.
       PITCH_INTERVAL_SECONDS: "1",
       PITCH_DAILY_LIMIT: "2",

@@ -11,13 +11,18 @@ import { CampaignDetails, StatusTrack, Timeline } from "@/components/campaign-pa
 import { OrderBadge, StatusBadge } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { PageHeader, Section } from "@/components/ui/page";
+import { CopyButton } from "@/components/ui/copy-button";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { getCampaignForViewer, getCampaignMetrics, getCampaignOrders, getCampaignTimeline } from "@/lib/campaigns";
 import { STATUS_LABEL } from "@/lib/constants";
 import { date, money } from "@/lib/format";
 import { MetricsForm, PlanForm, QuickDecision, StatusForm, UpdateForm } from "./forms";
 
-export const metadata: Metadata = { title: "Campaign" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const user = await requireStaff();
+  const row = await getCampaignForViewer((await params).id, user);
+  return { title: row ? `${row.campaign.name} (${row.campaign.reference})` : "Campaign" };
+}
 
 export default async function AdminCampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ refunded?: string; error?: string; changed?: string; notified?: string }> }) {
   const staff = await requireStaff();
@@ -43,7 +48,7 @@ export default async function AdminCampaignPage({ params, searchParams }: { para
       <PageHeader
         eyebrow={<Link href="/admin/campaigns" className="hover:text-fg">Campaigns</Link>}
         title={c.name}
-        description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><StatusBadge status={c.status} /><span>by <Link href={`/admin/artists/${c.userId}`} className="text-fg hover:text-violet-400">{c.artistName}</Link> · {owner?.email ? <a href={`mailto:${owner.email}?subject=${encodeURIComponent(`Your campaign ${c.reference}`)}`} className="hover:text-fg hover:underline">{owner.email}</a> : null}</span></span>}
+        description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{c.reference}</span><CopyButton value={c.reference} label="Copy campaign ID" /><StatusBadge status={c.status} /><span>by <Link href={`/admin/artists/${c.userId}`} className="text-fg hover:text-violet-400">{c.artistName}</Link> · {owner?.email ? <a href={`mailto:${owner.email}?subject=${encodeURIComponent(`Your campaign ${c.reference}`)}`} className="hover:text-fg hover:underline">{owner.email}</a> : null}</span></span>}
         actions={<a href={c.spotifyTrackUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[13px] text-fg hover:border-white/20">Listen on Spotify ↗</a>}
       />
       {sp.changed && sp.changed in STATUS_LABEL && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Status changed to {STATUS_LABEL[sp.changed as keyof typeof STATUS_LABEL]}.{sp.notified ? " The artist was emailed." : ""}</p>}

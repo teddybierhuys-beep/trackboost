@@ -28,7 +28,7 @@ export default async function CuratorsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Curators"
         description="Playlist curators who publicly invite submissions. Pitch emails are prepared per campaign (open a campaign → Curator pitches). We never pay for placements."
-        actions={<ButtonLink href="/admin/curators/new"><Plus className="h-4 w-4" /> Add curator</ButtonLink>}
+        actions={<><a href="/admin/curators/export" download className="inline-flex h-10 items-center rounded-lg px-4 text-sm text-fg-muted hover:bg-white/[0.05] hover:text-fg">Export CSV</a><ButtonLink href="/admin/curators/new"><Plus className="h-4 w-4" /> Add curator</ButtonLink></>}
       />
       {sp.saved && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Curator saved.</p>}
 

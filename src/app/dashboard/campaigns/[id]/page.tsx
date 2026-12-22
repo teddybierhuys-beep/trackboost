@@ -12,12 +12,17 @@ import { OrderBadge, StatusBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { PrintButton } from "@/components/ui/print-button";
 import { PageHeader, Section } from "@/components/ui/page";
 import { requireUser } from "@/lib/auth/guards";
 import { getCampaignForViewer, getCampaignMetrics, getCampaignOrders, getCampaignTimeline } from "@/lib/campaigns";
 import { money } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Campaign" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const user = await requireUser();
+  const row = await getCampaignForViewer((await params).id, user);
+  return { title: row && row.campaign.userId === user.id ? row.campaign.name : "Campaign" };
+}
 
 export default async function CampaignDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   const user = await requireUser();
@@ -53,7 +58,10 @@ export default async function CampaignDetailPage({ params, searchParams }: { par
           ) : unpaid && !paid ? (
             <form action={payOrder}><input type="hidden" name="orderId" value={unpaid.id} /><Button><CreditCard className="h-4 w-4" /> Complete payment</Button></form>
           ) : (
+            <>
+            {c.status === "completed" && <PrintButton />}
             <ButtonLink variant="secondary" href={`/contact?subject=${encodeURIComponent(`Question about campaign ${c.reference}`)}`}><MessageCircle className="h-4 w-4" /> Ask a question</ButtonLink>
+            </>
           )
         }
       />

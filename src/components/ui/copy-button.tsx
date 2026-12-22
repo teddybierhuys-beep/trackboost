@@ -22,6 +22,7 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
       title={copied ? "Copied" : label}
     >
       {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+      <span className="sr-only" aria-live="polite">{copied ? "Copied to clipboard" : ""}</span>
     </button>
   );
 }

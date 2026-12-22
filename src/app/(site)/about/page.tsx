@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMPANY } from "@/lib/company";
 import { ButtonLink } from "@/components/ui/button";
 import { PageIntro } from "@/components/site/page-intro";
 import { getContent } from "@/lib/content";
@@ -34,7 +35,11 @@ export default async function AboutPage() {
             ))}
           </div>
         </div>
-        <div className="mt-20 flex flex-wrap gap-3">
+        <p className="mt-16 max-w-2xl text-sm leading-6 text-fg-muted">
+          TrackBoost is run by {COMPANY.legalName} from {COMPANY.city}, {COMPANY.country} (KvK {COMPANY.kvk}). Questions? Email{" "}
+          <a href={`mailto:${COMPANY.email}`} className="text-fg underline underline-offset-2">{COMPANY.email}</a>.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink href="/register">Start your campaign</ButtonLink>
           <ButtonLink href="/contact" variant="secondary">Get in touch</ButtonLink>
         </div>

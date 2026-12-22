@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageHeader, Section } from "@/components/ui/page";
 import { requireStaff } from "@/lib/auth/guards";
 import { COUNTRIES } from "@/lib/constants";
-import { date } from "@/lib/format";
+import { date, relative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Artists" };
 
@@ -22,7 +22,7 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Prom
 
   const rows = await db
     .select({
-      id: users.id, email: users.email, role: users.role, verified: users.emailVerifiedAt, createdAt: users.createdAt,
+      id: users.id, email: users.email, role: users.role, verified: users.emailVerifiedAt, createdAt: users.createdAt, lastLoginAt: users.lastLoginAt,
       name: artistProfiles.artistName, genre: artistProfiles.genre, country: artistProfiles.country,
       campaigns: sql<number>`(select count(*)::int from ${campaigns} where ${campaigns.userId} = ${users.id} and ${campaigns.status} <> 'draft')`,
     })
@@ -41,8 +41,9 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Prom
       {rows.length === 0 ? <EmptyState title="No accounts found" text="Try a different search." /> : (
         <Section className="[&>div]:p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="text-[12px] text-fg-subtle"><tr className="border-b border-white/[0.06]">{["Artist", "Genre", "Country", "Campaigns", "Joined", ""].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr></thead>
+            <table className="w-full min-w-[780px] text-left text-sm">
+              <caption className="sr-only">Accounts</caption>
+              <thead className="text-[12px] text-fg-subtle"><tr className="border-b border-white/[0.06]">{["Artist", "Genre", "Country", "Campaigns", "Joined", "Last sign-in", ""].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-white/[0.05]">
                 {rows.map((r) => (
                   <tr key={r.id} className="group relative hover:bg-white/[0.02]">
@@ -51,6 +52,7 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Prom
                     <td className="px-5 py-3.5 text-fg-muted">{r.country ? COUNTRIES[r.country] : "—"}</td>
                     <td className="px-5 py-3.5 tabular-nums text-fg-muted">{r.campaigns}</td>
                     <td className="px-5 py-3.5 text-fg-muted">{date(r.createdAt)}</td>
+                    <td className="px-5 py-3.5 text-fg-muted">{r.lastLoginAt ? relative(r.lastLoginAt) : <span className="text-fg-subtle">Never</span>}</td>
                     <td className="px-5 py-3.5 text-right">{!r.verified && <Badge tone="warning">Unverified</Badge>}{r.role !== "artist" && <Badge tone="violet">{r.role}</Badge>}</td>
                   </tr>
                 ))}

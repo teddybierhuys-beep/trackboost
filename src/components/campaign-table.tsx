@@ -23,6 +23,7 @@ export function CampaignTable({ rows, hrefBase = "/dashboard/campaigns", showArt
     </ul>
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[680px] text-left text-sm">
+        <caption className="sr-only">Campaigns</caption>
         <thead className="text-[12px] text-fg-subtle">
           <tr className="border-b border-white/[0.06]">
             <th className="px-5 py-3 font-medium">Campaign</th>

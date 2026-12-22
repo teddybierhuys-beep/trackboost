@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/db";
 import { emailOutbox } from "@/db/schema";
+import { resendEmailAction } from "@/actions/admin";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Section } from "@/components/ui/page";
 import { requireAdmin } from "@/lib/auth/guards";
 import { env } from "@/lib/env";
@@ -14,7 +16,7 @@ export const metadata: Metadata = { title: "Email outbox" };
 
 const TONE = { sent: "success", logged: "neutral", failed: "danger", queued: "warning" } as const;
 
-export default async function EmailsPage({ searchParams }: { searchParams: Promise<{ id?: string; status?: string; q?: string }> }) {
+export default async function EmailsPage({ searchParams }: { searchParams: Promise<{ id?: string; status?: string; q?: string; resent?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const provider = env().EMAIL_PROVIDER;
@@ -69,7 +71,8 @@ export default async function EmailsPage({ searchParams }: { searchParams: Promi
             </ul>
           </Section>
           {selected ? (
-            <Section title={selected.subject} description={`To ${selected.toEmail}`}>
+            <Section title={selected.subject} description={`To ${selected.toEmail}`} actions={selected.status === "failed" && <form action={resendEmailAction}><input type="hidden" name="id" value={selected.id} /><Button size="sm" variant="secondary">Send again</Button></form>}>
+              {sp.resent && <p role="status" className={"mb-3 rounded-lg px-3 py-2 text-[13px] " + (sp.resent === "failed" ? "bg-danger/10 text-danger" : "bg-success/10 text-success")}>{sp.resent === "failed" ? "Sending failed again. Check the error and your email settings." : "Email sent again."}</p>}
               <iframe title="Email preview" sandbox="" srcDoc={selected.html} className="h-[560px] w-full rounded-lg border border-white/[0.06] bg-white" />
             </Section>
           ) : <p className="text-sm text-fg-muted">Select an email to preview it.</p>}

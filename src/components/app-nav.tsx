@@ -39,7 +39,7 @@ function Items({ items }: { items: NavItem[] }) {
               {item.label}
               {!!item.count && (
                 <span className="ml-auto rounded-full bg-violet-500/20 px-1.5 text-[11px] font-medium tabular-nums text-violet-300">
-                  {item.count}<span className="sr-only"> new</span>
+                  {item.count}<span className="sr-only">{item.href.endsWith("/messages") ? " unread" : " waiting for review"}</span>
                 </span>
               )}
             </Link>
@@ -54,6 +54,12 @@ export function AppNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <>
       <nav aria-label="App" className="hidden lg:block"><Items items={items} /></nav>

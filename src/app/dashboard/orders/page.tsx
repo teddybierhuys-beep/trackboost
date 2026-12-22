@@ -43,9 +43,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           {refundedTotal > 0 && <> · Refunded: <span className="tabular-nums text-fg">{money(refundedTotal)}</span></>}
           <span className="text-fg-subtle"> · Service fees only. Advertising budgets are agreed and reported separately.</span>
         </p>
+        <p className="-mt-2 mb-4 text-[13px] text-fg-subtle">Question about a payment? <a href="/contact?subject=Question%20about%20a%20payment" className="text-fg-muted underline underline-offset-2 hover:text-fg">Contact us</a> and mention the order number.</p>
         <Section className="[&>div]:p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
+              <caption className="sr-only">Your orders and payments</caption>
               <thead className="text-[12px] text-fg-subtle">
                 <tr className="border-b border-white/[0.06]">{["Order", "Campaign", "Date", "Amount", "Payment", "Refund", ""].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr>
               </thead>
@@ -62,7 +64,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <td className="px-5 py-3.5 text-fg-muted tabular-nums">{p && p.refundedCents > 0 ? money(p.refundedCents) : "—"}</td>
                       <td className="px-5 py-3.5 text-right">
                         {["pending", "failed", "cancelled"].includes(o.status) && (
-                          <form action={payOrder}><input type="hidden" name="orderId" value={o.id} /><Button size="sm">Pay now</Button></form>
+                          <form action={payOrder}><input type="hidden" name="orderId" value={o.id} /><Button size="sm">Complete payment</Button></form>
                         )}
                       </td>
                     </tr>

@@ -43,7 +43,11 @@
 }
 
 @layer base {
-  html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+  html { color-scheme: dark; -webkit-text-size-adjust: 100%; scrollbar-color: var(--color-ink-500) transparent; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  [id] { scroll-margin-top: 5rem; }
+  a, button, summary, label { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), summary, [role="button"] { cursor: pointer; }
   body {
     @apply bg-ink-950 text-fg antialiased;
     font-feature-settings: "ss01", "cv11";

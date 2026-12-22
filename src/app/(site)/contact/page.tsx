@@ -1,4 +1,5 @@
-import { Clock, Mail, ShieldCheck } from "lucide-react";
+import { Building2, Clock, Mail, ShieldCheck } from "lucide-react";
+import { COMPANY, companyAddress } from "@/lib/company";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/site/page-intro";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -23,6 +24,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           {[
             { icon: Clock, title: "Response time", text: "We usually reply within two working days." },
             { icon: Mail, title: "Prefer email?", text: "Write to info@trackboost.nl. For an existing campaign, mention its ID (e.g. TB-AB12CD) so we can find it quickly." },
+            { icon: Building2, title: "Company details", text: `${COMPANY.legalName}, ${companyAddress}. KvK ${COMPANY.kvk}, VAT ${COMPANY.vat}.` },
             { icon: ShieldCheck, title: "Your data", text: "Messages are only used to answer you and are deleted when no longer needed." },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex gap-4">

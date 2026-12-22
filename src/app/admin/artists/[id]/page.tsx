@@ -15,7 +15,13 @@ import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { COUNTRIES } from "@/lib/constants";
 import { date, dateTime, money } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Artist" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  await requireStaff();
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { title: "Artist" };
+  const [row] = await db.select({ name: artistProfiles.artistName, email: users.email }).from(users).leftJoin(artistProfiles, eq(artistProfiles.userId, users.id)).where(eq(users.id, id));
+  return { title: row?.name ?? row?.email ?? "Artist" };
+}
 
 export default async function ArtistDetail({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaff();
@@ -32,7 +38,7 @@ export default async function ArtistDetail({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <PageHeader eyebrow={<Link href="/admin/artists" className="hover:text-fg">Artists</Link>} title={p?.artistName ?? u.u.email} description={<span className="flex flex-wrap items-center gap-2">{u.u.email}{u.u.emailVerifiedAt ? <Badge tone="success">Verified</Badge> : <Badge tone="warning">Unverified</Badge>}<Badge tone="violet">{u.u.role}</Badge></span>} />
+      <PageHeader eyebrow={<Link href="/admin/artists" className="hover:text-fg">Artists</Link>} title={p?.artistName ?? u.u.email} description={<span className="flex flex-wrap items-center gap-2"><a href={`mailto:${u.u.email}`} className="hover:text-fg hover:underline">{u.u.email}</a>{u.u.emailVerifiedAt ? <Badge tone="success">Verified</Badge> : <Badge tone="warning">Unverified</Badge>}<Badge tone="violet">{u.u.role}</Badge></span>} />
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-6">
           <Section title="Campaigns" className="[&>div]:p-0">{list.length ? <CampaignTable rows={list} hrefBase="/admin/campaigns" /> : <p className="p-5 text-sm text-fg-muted">No campaigns yet.</p>}</Section>

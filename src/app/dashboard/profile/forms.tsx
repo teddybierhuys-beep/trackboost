@@ -6,7 +6,7 @@ import { COUNTRIES, GENRES } from "@/lib/constants";
 
 type Profile = { artistName: string; country: string; genre: string; spotifyUrl: string; instagramUrl: string; tiktokUrl: string; bio: string };
 
-export function ProfileForm({ profile, email }: { profile: Profile; email: string }) {
+export function ProfileForm({ profile, email, verified }: { profile: Profile; email: string; verified?: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(updateProfile, null);
   const e = state?.errors ?? {};
   const v = (state?.values as Profile | undefined) ?? profile;
@@ -15,7 +15,7 @@ export function ProfileForm({ profile, email }: { profile: Profile; email: strin
       <FormMessage state={state} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Artist name" name="artistName" error={e.artistName}><Input name="artistName" defaultValue={v.artistName} error={e.artistName} maxLength={80} /></Field>
-        <Field label="Email" name="email" hint="Contact us to change the email of your account."><Input name="email" value={email} disabled readOnly /></Field>
+        <Field label="Email" name="email" hint={<>{verified ? <span className="text-success">Confirmed.</span> : <span className="text-warning">Not confirmed yet.</span>} Contact us to change the email of your account.</>}><Input name="email" value={email} disabled readOnly /></Field>
         <Field label="Country" name="country" error={e.country} optional>
           <Select name="country" defaultValue={v.country} error={e.country}><option value="">Not set</option>{Object.entries(COUNTRIES).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</Select>
         </Field>

@@ -15,7 +15,8 @@ export const metadata = { alternates: { canonical: "/" } };
 
 const BENEFIT_ICONS = [Wallet, LineChart, ShieldCheck, Target, LayoutDashboard, Users];
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
   const [{ home, services, faqs, pricing }, pkgs] = await Promise.all([
     getContent("home", "services", "faqs", "pricing"),
     getActivePackages(),
@@ -24,6 +25,9 @@ export default async function HomePage() {
   return (
     <>
       <OrganizationJsonLd url={env().APP_URL} />
+      {sp["account-deleted"] && (
+        <p role="status" className="container-page mt-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Your account has been deleted. We&apos;ve sent a confirmation to your email address.</p>
+      )}
       <FaqJsonLd faqs={faqs} />
       {/* 1. Hero */}
       <section className="relative overflow-hidden">
@@ -160,7 +164,7 @@ export default async function HomePage() {
         <div>
           <p className="eyebrow">FAQ</p>
           <h2 className="mt-4 text-3xl font-semibold text-fg sm:text-[34px]">Questions, answered honestly</h2>
-          <p className="mt-4 text-sm text-fg-muted">Something else? <Link href="/contact" className="text-fg underline underline-offset-2">Contact us</Link>.</p>
+          <p className="mt-4 text-sm text-fg-muted">Something else? <Link href="/contact" className="text-fg underline underline-offset-2">Contact us</Link>. Questions about costs? See <Link href="/pricing" className="text-fg underline underline-offset-2">pricing</Link>.</p>
         </div>
         <FaqList faqs={faqs} />
       </section>

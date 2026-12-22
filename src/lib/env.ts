@@ -26,7 +26,7 @@ const schema = z.object({
   /** Where curator replies to pitch emails go (e.g. your team inbox). Optional. */
   EMAIL_REPLY_TO: z.string().optional(),
   /** Team inbox for notifications (new paid campaign, contact form). Defaults to EMAIL_REPLY_TO. */
-  STAFF_NOTIFY_EMAIL: z.string().optional(),
+  STAFF_NOTIFY_EMAIL: z.union([z.literal(""), z.email("STAFF_NOTIFY_EMAIL must be an email address")]).optional(),
 
   // Curator pitch emails: safety limits for the "Send all" button.
   PITCH_DAILY_LIMIT: z.coerce.number().int().min(1).max(200).default(20),

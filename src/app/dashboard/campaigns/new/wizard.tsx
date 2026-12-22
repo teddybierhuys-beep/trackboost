@@ -17,7 +17,7 @@ function Counter({ value, max }: { value: string; max: number }) {
   return <span className={clsx("tabular-nums", value.length > max * 0.9 ? "text-warning" : "text-fg-subtle")}>{value.length}/{max}</span>;
 }
 
-type Pkg = { id: string; slug: string; name: string; priceCents: number; currency: string; tagline: string; features: string[]; adSpendIncluded: boolean; adSpendNote: string };
+type Pkg = { id: string; slug: string; name: string; priceCents: number; currency: string; tagline: string; features: string[]; adSpendIncluded: boolean; adSpendNote: string; isHighlighted?: boolean };
 export type WizardValues = {
   packageId: string; name: string; artistName: string; spotifyTrackUrl: string; genre: string;
   targetCountries: string[]; audienceDescription: string; goals: string;
@@ -56,6 +56,30 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // New campaigns: keep unsaved answers in this browser tab, so a refresh or a
+  // lost connection doesn't wipe them. Drafts are saved on the server instead.
+  const STORAGE_KEY = "tb-wizard-new";
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (draftId) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as { v: WizardValues; step: number } | null;
+      if (saved?.v && packages.some((p) => p.id === saved.v.packageId)) {
+        setV(saved.v);
+        setStep(Math.min(saved.step, STEPS.length - 1));
+        setRestored(true);
+      }
+    } catch {
+      /* storage unavailable or corrupt: start fresh */
+    }
+    // Only on first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (draftId || !dirty) return;
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ v, step })); } catch { /* ignore */ }
+  }, [v, step, dirty, draftId]);
+
   // Free the memory used by the artwork preview.
   useEffect(() => () => { if (artworkPreview) URL.revokeObjectURL(artworkPreview); }, [artworkPreview]);
   const topRef = useRef<HTMLDivElement>(null);
@@ -82,6 +106,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
       return;
     }
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Move keyboard and screen-reader focus to the new step's heading.
+    topRef.current?.querySelector<HTMLElement>(`[data-step="${step}"] h2`)?.focus({ preventScroll: true });
   }, [step]);
 
   const set = <K extends keyof WizardValues>(k: K, val: WizardValues[K]) => {
@@ -120,6 +146,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
               onClick={() => (i < step || STEPS.slice(0, i).every((_, j) => j < step)) && setStep(i)}
               disabled={i > step}
               aria-current={i === step ? "step" : undefined}
+              aria-label={`Step ${i + 1}: ${s.title}${i < step ? " (done)" : ""}`}
               className="group w-full text-left disabled:cursor-default"
             >
               <span className={clsx("block h-1 rounded-full transition-colors", i <= step ? "bg-violet-500" : "bg-white/10")} />
@@ -135,7 +162,10 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
       <form
         action={action}
         noValidate
-        onSubmit={() => { submitting.current = true; }}
+        onSubmit={() => {
+          submitting.current = true;
+          try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+        }}
         onKeyDown={(e) => {
           // Enter in a text field goes to the next step instead of submitting the whole form.
           const t = e.target as HTMLElement;
@@ -151,10 +181,16 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
 
         <div className="card p-6 sm:p-8">
           <FormMessage state={state} />
+          {restored && (
+            <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-500/25 bg-blue-500/[0.06] px-4 py-3 text-sm text-fg-muted">
+              We restored the answers you hadn&apos;t saved yet.
+              <button type="button" className="text-[13px] text-fg underline underline-offset-2" onClick={() => { setV(initial); setStep(0); setRestored(false); try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ } }}>Start over</button>
+            </div>
+          )}
 
           {/* 1. Package */}
-          <div hidden={step !== 0}>
-            <h2 className="text-lg font-semibold text-fg">Choose your package</h2>
+          <div data-step={0} hidden={step !== 0}>
+            <h2 tabIndex={-1} className="text-lg font-semibold text-fg focus:outline-none">Choose your package</h2>
             <p className="mt-1 text-sm text-fg-muted">Prices are our service fee. Advertising spend is separate unless included.</p>
             <div role="radiogroup" aria-label="Package" className="mt-6 grid gap-3 md:grid-cols-3">
               {packages.map((p) => {
@@ -172,7 +208,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                     )}
                   >
                     <span className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-muted">{p.name}</span>
+                      <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-fg-muted">{p.name}{p.isHighlighted && <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[10px] tracking-wider text-white">Most chosen</span>}</span>
                       <span className={clsx("flex h-5 w-5 items-center justify-center rounded-full border", selected ? "border-violet-500 bg-violet-500 text-white" : "border-white/20")}>
                         {selected && <Check className="h-3 w-3" />}
                       </span>
@@ -180,6 +216,9 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                     <span className="mt-3 text-2xl font-semibold text-fg tabular-nums">{money(p.priceCents, p.currency)}</span>
                     <span className="mt-3 space-y-1.5">
                       {p.features.map((f) => <span key={f} className="flex gap-2 text-[13px] text-fg-muted"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-400" />{f}</span>)}
+                    </span>
+                    <span className="mt-4 rounded-md bg-white/[0.03] px-2.5 py-2 text-[12px] leading-5 text-fg-subtle">
+                      {p.adSpendIncluded ? "Advertising spend included" : "Advertising spend not included"}{p.adSpendNote ? ` — ${p.adSpendNote}` : ""}
                     </span>
                   </button>
                 );
@@ -189,9 +228,9 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
           </div>
 
           {/* 2. Release */}
-          <div hidden={step !== 1} className="space-y-5">
+          <div data-step={1} hidden={step !== 1} className="space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-fg">About the release</h2>
+              <h2 tabIndex={-1} className="text-lg font-semibold text-fg focus:outline-none">About the release</h2>
               <p className="mt-1 text-sm text-fg-muted">Which track should we promote?</p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
@@ -214,9 +253,9 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
           </div>
 
           {/* 3. Audience */}
-          <div hidden={step !== 2} className="space-y-6">
+          <div data-step={2} hidden={step !== 2} className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold text-fg">Who should hear it?</h2>
+              <h2 tabIndex={-1} className="text-lg font-semibold text-fg focus:outline-none">Who should hear it?</h2>
               <p className="mt-1 text-sm text-fg-muted">Choose up to 15 target countries and describe your ideal listener.</p>
             </div>
             <div>
@@ -245,14 +284,14 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
               <div className="rounded-lg border border-white/10 bg-ink-900">
                 <div className="flex items-center gap-2 border-b border-white/[0.06] px-3">
                   <Search className="h-4 w-4 text-fg-subtle" />
-                  <input aria-label="Search countries" placeholder="Search countries" value={countryQuery} onChange={(e) => setCountryQuery(e.target.value)} className="h-10 w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none" />
+                  <input type="search" aria-label="Search countries" placeholder="Search countries" value={countryQuery} onChange={(e) => setCountryQuery(e.target.value)} className="h-10 w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none" />
                 </div>
                 <div className="grid max-h-56 grid-cols-1 overflow-y-auto p-1.5 sm:grid-cols-2 md:grid-cols-3">
                   {countryList.length === 0 && <p className="col-span-full px-2.5 py-2 text-sm text-fg-subtle">No country matches “{countryQuery}”.</p>}
                   {countryList.map(([code, name]) => {
                     const checked = v.targetCountries.includes(code);
                     return (
-                      <label key={code} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-white/[0.04] hover:text-fg">
+                      <label key={code} className={clsx("flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm hover:bg-white/[0.04] hover:text-fg", checked ? "bg-violet-500/[0.08] text-fg" : "text-fg-muted")}>
                         <input
                           type="checkbox"
                           className="h-4 w-4 accent-violet-600"
@@ -273,9 +312,9 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
           </div>
 
           {/* 4. Goals & artwork */}
-          <div hidden={step !== 3} className="space-y-6">
+          <div data-step={3} hidden={step !== 3} className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold text-fg">Goals and artwork</h2>
+              <h2 tabIndex={-1} className="text-lg font-semibold text-fg focus:outline-none">Goals and artwork</h2>
               <p className="mt-1 text-sm text-fg-muted">What would make this campaign a success for you?</p>
             </div>
             <Field label="Campaign goals" name="goals" error={errors.goals} hint={<span className="flex justify-between gap-3"><span>One or two concrete goals help us plan the right mix.</span><Counter value={v.goals} max={TEXT_MAX} /></span>}>
@@ -319,8 +358,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
           </div>
 
           {/* 5. Review */}
-          <div hidden={step !== 4}>
-            <h2 className="text-lg font-semibold text-fg">Review your campaign</h2>
+          <div data-step={4} hidden={step !== 4}>
+            <h2 tabIndex={-1} className="text-lg font-semibold text-fg focus:outline-none">Review your campaign</h2>
             <p className="mt-1 text-sm text-fg-muted">Check everything before you submit. You can go back to change any step.</p>
             <dl className="mt-6 divide-y divide-white/[0.06] rounded-xl border border-white/[0.07]">
               {[
@@ -341,6 +380,12 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                 </div>
               ))}
             </dl>
+            {pkg && (
+              <div className="mt-5 flex items-baseline justify-between rounded-lg border border-white/[0.07] px-4 py-3">
+                <span className="text-sm text-fg-muted">To pay after submitting <span className="text-fg-subtle">(one-off service fee)</span></span>
+                <span className="text-lg font-semibold tabular-nums text-fg">{money(pkg.priceCents, pkg.currency)}</span>
+              </div>
+            )}
             <div className="mt-5 rounded-lg bg-white/[0.03] p-4 text-[13px] leading-6 text-fg-muted">
               By submitting you confirm you own or control the rights to this music. We review every campaign before it starts. We never guarantee streams or playlist placements. If we reject your campaign, your service fee is refunded in full.
               {pkg && !pkg.adSpendIncluded && <> Advertising spend is not included in this package and will be agreed with you separately.</>}

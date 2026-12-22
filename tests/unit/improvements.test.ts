@@ -46,3 +46,18 @@ describe("email templates", () => {
     expect(m.html).not.toContain("<script>");
   });
 });
+
+describe("round 2 email texts", () => {
+  it("explain what happens after a rejection", () => {
+    const m = templates.campaignStatus({ campaign: "X", reference: "TB-1", status: "Rejected", url: "https://x" });
+    expect(m.text).toContain("refunded in full");
+  });
+  it("name the campaign in the payment confirmation", () => {
+    const m = templates.paymentConfirmed({ reference: "ORD-1", amount: "€79", packageName: "GROWTH", url: "https://x", testMode: true, campaign: "Summer" });
+    expect(m.text).toContain('"Summer"');
+    expect(m.text).toContain("TEST MODE");
+  });
+  it("warn about password changes", () => {
+    expect(templates.passwordChanged({ url: "https://x/forgot-password" }).subject).toBe("Your password was changed");
+  });
+});

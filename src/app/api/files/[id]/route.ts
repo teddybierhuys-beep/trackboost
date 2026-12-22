@@ -40,7 +40,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       "Content-Type": file.mimeType,
       "Content-Length": String(file.sizeBytes),
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${file.filename.replace(/"/g, "")}"`,
-      "Cache-Control": "private, max-age=3600",
+      // Files never change after upload, so browsers may keep them for a day (private: never shared caches).
+      "Cache-Control": "private, max-age=86400, immutable",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
     },

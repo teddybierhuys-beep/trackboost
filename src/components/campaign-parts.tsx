@@ -34,6 +34,7 @@ export function StatusTrack({ status }: { status: Campaign["status"] }) {
           <div className={clsx("mt-2 flex items-center gap-1.5 text-[11px] sm:text-xs", i <= current ? "text-fg" : "text-fg-subtle")}>
             {i < current || status === "completed" ? <Check className="hidden h-3 w-3 text-violet-400 sm:block" /> : null}
             {STATUS_LABEL[s]}
+            {i === current && <span className="sr-only"> (current step)</span>}
           </div>
         </li>
       ))}
@@ -72,7 +73,7 @@ export function ProgressBar({ value }: { value: number }) {
   return (
     <div>
       <div className="flex justify-between text-[13px]"><span className="text-fg-muted">Delivery progress</span><span className="tabular-nums text-fg">{value}%</span></div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-label="Delivery progress" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-blue-500" style={{ width: `${value}%` }} />
       </div>
     </div>
@@ -84,7 +85,7 @@ const KIND_LABEL: Record<CampaignUpdate["kind"], string> = { status_change: "Sta
 export function Timeline({ items, showInternal }: { items: { update: CampaignUpdate; authorEmail: string | null; fileName: string | null }[]; showInternal?: boolean }) {
   if (items.length === 0) return <p className="text-sm text-fg-muted">No updates yet.</p>;
   return (
-    <ol className="relative space-y-6 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-white/[0.08]">
+    <ol aria-label="Campaign timeline" className="relative space-y-6 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-white/[0.08]">
       {items.map(({ update: u, authorEmail, fileName }) => (
         <li key={u.id} className="relative pl-7">
           <span className={clsx("absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full ring-4 ring-ink-850", u.visibility === "internal" ? "bg-warning" : u.kind === "status_change" ? "bg-violet-500" : "bg-blue-400")} />

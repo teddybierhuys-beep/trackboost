@@ -1,4 +1,4 @@
-import { LifeBuoy, LogOut } from "lucide-react";
+import { Globe, LifeBuoy, LogOut } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/actions/auth";
 import { EnvironmentBanner } from "@/components/site/demo-banner";
@@ -16,6 +16,7 @@ export function AppShell({
   badge?: string;
   children: React.ReactNode;
 }) {
+  const isAdminArea = !!badge;
   const initials = (user.name ?? user.email).trim().slice(0, 2).toUpperCase();
   return (
     <div className="min-h-dvh">
@@ -27,7 +28,11 @@ export function AppShell({
             <AppNav items={nav} />
           </div>
           <div className="absolute inset-x-0 bottom-0 hidden border-t border-white/[0.06] p-4 lg:block">
-            <Link href="/contact" className="mb-3 flex items-center gap-2.5 rounded-lg px-1 text-[13px] text-fg-subtle hover:text-fg"><LifeBuoy className="h-4 w-4" aria-hidden /> Help &amp; contact</Link>
+            {isAdminArea ? (
+              <Link href="/" className="mb-3 flex items-center gap-2.5 rounded-lg px-1 text-[13px] text-fg-subtle hover:text-fg"><Globe className="h-4 w-4" aria-hidden /> View website</Link>
+            ) : (
+              <Link href="/contact" className="mb-3 flex items-center gap-2.5 rounded-lg px-1 text-[13px] text-fg-subtle hover:text-fg"><LifeBuoy className="h-4 w-4" aria-hidden /> Help &amp; contact</Link>
+            )}
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-xs font-semibold text-violet-400 ring-1 ring-violet-500/25">{initials}</span>
               <div className="min-w-0 flex-1">

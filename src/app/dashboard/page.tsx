@@ -63,7 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="card mb-6 grid grid-cols-2 gap-6 p-6 lg:grid-cols-4">
         <Stat label="Active campaigns" value={active.length} />
         <Stat label="Completed" value={completed.length} />
-        <Stat label="Total spent" value={money(Number(spend?.total ?? 0))} hint="Paid service fees" />
+        <Stat label="Service fees paid" value={money(Number(spend?.total ?? 0))} hint="Advertising budgets not included" />
         <Stat label="Next campaign end" value={<span className="text-lg">{nextEnd ? date(nextEnd) : "Not scheduled yet"}</span>} />
       </div>
 
@@ -71,12 +71,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <EmptyState
           icon={<Megaphone className="h-5 w-5" />}
           title="Start your first campaign"
-          text="Choose a package, add your Spotify track and tell us who it's for. We review every submission personally."
+          text="1. Choose a package. 2. Add your Spotify track and tell us who it's for. 3. Pay the service fee. We review every submission personally, usually within two working days."
           action={<ButtonLink href="/dashboard/campaigns/new">Start your campaign</ButtonLink>}
         />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-          <Section title="Your campaigns" actions={<Link href="/dashboard/campaigns" className="text-[13px] text-fg-muted hover:text-fg">View all</Link>} className="[&>div]:p-0">
+          <Section title="Your campaigns" actions={<Link href="/dashboard/campaigns" className="text-[13px] text-fg-muted hover:text-fg">View all ({list.length})</Link>} className="[&>div]:p-0">
             <CampaignTable rows={list.slice(0, 6)} />
           </Section>
           <Section title="Recent activity">
@@ -87,6 +87,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 {activity.map(({ u, name, id }) => (
                   <li key={u.id} className="relative pl-5 before:absolute before:left-0 before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-violet-500/70">
                     <Link href={`/dashboard/campaigns/${id}`} className="text-[13px] font-medium text-fg hover:text-violet-400">{name}</Link>
+                    <span className="ml-2 text-[11px] text-fg-subtle">{u.kind === "report" ? "Report" : u.kind === "status_change" ? "Status" : "Update"}</span>
                     <p className="mt-0.5 line-clamp-2 text-[13px] text-fg-muted">{u.body}</p>
                     <p className="mt-1 text-[11px] text-fg-subtle">{relative(u.createdAt)}</p>
                   </li>

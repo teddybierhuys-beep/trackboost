@@ -16,7 +16,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   return (
     <AuthCard
       title="Create your artist account"
-      subtitle="Free to create. You only pay when you submit a campaign."
+      subtitle="Free to create, no card needed. You only pay the service fee when you submit a campaign."
       footer={<>Already have an account? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="text-fg underline underline-offset-2">Sign in</Link></>}
     >
       <RegisterForm next={next} />

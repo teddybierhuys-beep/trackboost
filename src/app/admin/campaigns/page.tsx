@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import clsx from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -27,7 +27,8 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
     .from(campaigns)
     .innerJoin(users, eq(users.id, campaigns.userId))
     .where(and(...where))
-    .orderBy(desc(campaigns.submittedAt), desc(campaigns.createdAt))
+    // Review tabs work like a queue (oldest first); everything else shows the newest first.
+    .orderBy(...(status === "submitted" || status === "under_review" ? [asc(campaigns.submittedAt)] : [desc(campaigns.submittedAt), desc(campaigns.createdAt)]))
     .limit(200);
   const counts = await db.select({ status: campaigns.status, n: sql<number>`count(*)::int` }).from(campaigns).groupBy(campaigns.status);
   const n = (s: string) => counts.find((c) => c.status === s)?.n ?? 0;
@@ -44,9 +45,9 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
       <nav aria-label="Filter by status" className="-mx-1 mb-5 flex gap-1 overflow-x-auto pb-1">
         {tab("/admin/campaigns", "All", !status && !sp.mine, counts.filter((c) => c.status !== "draft").reduce((t, c) => t + c.n, 0))}
         {tab("/admin/campaigns?mine=1", "Assigned to me", !!sp.mine)}
-        {CAMPAIGN_STATUSES.map((s) => tab(`/admin/campaigns?status=${s}`, STATUS_LABEL[s], status === s, n(s)))}
+        {CAMPAIGN_STATUSES.filter((s) => s !== "draft").map((s) => tab(`/admin/campaigns?status=${s}`, STATUS_LABEL[s], status === s, n(s)))}
       </nav>
-      <SearchBar q={q} placeholder="Search by campaign, artist, email or ID">{status && <input type="hidden" name="status" value={status} />}</SearchBar>
+      <SearchBar q={q} placeholder="Search by campaign, artist, email or ID">{status && <input type="hidden" name="status" value={status} />}{sp.mine && <input type="hidden" name="mine" value="1" />}</SearchBar>
       {rows.length === 0 ? (
         <EmptyState title="No campaigns found" text="Try another filter or search term." />
       ) : (

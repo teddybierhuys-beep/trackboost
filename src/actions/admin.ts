@@ -3,14 +3,14 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { campaignMetrics, campaigns, contactMessages, packages, users, type CampaignStatus } from "@/db/schema";
+import { campaignMetrics, campaigns, contactMessages, packages, users, type CampaignStatus, emailOutbox } from "@/db/schema";
 import type { FormState } from "@/components/ui/form";
 import { assertAdmin, assertStaff } from "@/lib/auth/guards";
 import { addTimelineEntry } from "@/lib/campaigns";
 import { STATUS_LABEL, REPORT_MAX_BYTES } from "@/lib/constants";
 import { setContent } from "@/lib/content";
 import type { SiteContent } from "@/lib/content-defaults";
-import { appUrl, sendEmail } from "@/lib/email";
+import { appUrl, deliverEmail, sendEmail } from "@/lib/email";
 import { storeUpload, UploadError } from "@/lib/files";
 import { refundOrder } from "@/lib/payments";
 import { fieldErrors, metricSchema, packageSchema, statusSchema } from "@/lib/validation";
@@ -277,4 +277,21 @@ export async function setMessageStatus(form: FormData) {
   const status = z.enum(["new", "read", "archived"]).parse(form.get("status"));
   await db.update(contactMessages).set({ status }).where(eq(contactMessages.id, id));
   revalidatePath("/admin/messages");
+}
+
+export async function markAllMessagesRead() {
+  await assertStaff();
+  await db.update(contactMessages).set({ status: "read" }).where(eq(contactMessages.status, "new"));
+  revalidatePath("/admin", "layout");
+}
+
+/** Sends a failed email again (admin only). A new outbox row records the new attempt. */
+export async function resendEmailAction(form: FormData) {
+  await assertAdmin();
+  const id = uuid(form.get("id"));
+  const [mail] = await db.select().from(emailOutbox).where(eq(emailOutbox.id, id));
+  if (!mail || mail.status !== "failed") redirect("/admin/emails");
+  const r = await deliverEmail({ to: mail.toEmail, template: mail.template, subject: mail.subject, html: mail.html, text: mail.text });
+  revalidatePath("/admin/emails");
+  redirect(`/admin/emails?id=${r.outboxId}&resent=${r.status}`);
 }

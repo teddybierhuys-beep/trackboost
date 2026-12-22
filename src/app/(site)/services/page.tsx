@@ -1,5 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { PageIntro } from "@/components/site/page-intro";
 import { ServiceIcon } from "@/components/site/service-icon";
@@ -36,6 +37,7 @@ export default async function ServicesPage() {
                 </div>
                 <h2 className="mt-5 text-2xl font-semibold text-fg">{s.title}</h2>
                 <p className="mt-3 text-[15px] leading-7 text-fg-muted">{s.description}</p>
+                <Link href="/pricing" className="mt-5 inline-flex items-center gap-1.5 text-sm text-violet-400 hover:underline">See which packages include this <ArrowRight className="h-3.5 w-3.5" /></Link>
               </div>
               <div className="card p-6">
                 <h3 className="text-[13px] font-medium uppercase tracking-[0.12em] text-fg-subtle">What you receive</h3>

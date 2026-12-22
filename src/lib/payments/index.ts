@@ -90,6 +90,7 @@ export async function markPaymentSucceeded(paymentId: string, opts: { amountCent
   });
   if (result?.order.userId) {
     const { userEmail } = await orderOwnerEmail(result.order.id);
+    const [c] = result.order.campaignId ? await db.select().from(campaigns).where(eq(campaigns.id, result.order.campaignId)) : [];
     if (userEmail) {
       await sendEmail(userEmail, "paymentConfirmed", {
         reference: result.order.reference,
@@ -97,21 +98,19 @@ export async function markPaymentSucceeded(paymentId: string, opts: { amountCent
         packageName: result.order.packageName,
         url: appUrl("/dashboard/orders"),
         testMode: result.provider === "test" || isTestMode(),
+        campaign: c?.name,
       });
     }
     // Tell the team a paid campaign is waiting for review.
     const inbox = staffInbox();
-    if (inbox && result.order.campaignId) {
-      const [c] = await db.select().from(campaigns).where(eq(campaigns.id, result.order.campaignId));
-      if (c) {
-        await sendEmail(inbox, "staffNewPayment", {
-          campaign: c.name,
-          reference: c.reference,
-          artist: c.artistName,
-          amount: money(result.order.amountCents, result.order.currency) + (result.provider === "test" || isTestMode() ? " (test mode)" : ""),
-          url: appUrl(`/admin/campaigns/${c.id}`),
-        });
-      }
+    if (inbox && c) {
+      await sendEmail(inbox, "staffNewPayment", {
+        campaign: c.name,
+        reference: c.reference,
+        artist: c.artistName,
+        amount: money(result.order.amountCents, result.order.currency) + (result.provider === "test" || isTestMode() ? " (test mode)" : ""),
+        url: appUrl(`/admin/campaigns/${c.id}`),
+      });
     }
   }
   return result;

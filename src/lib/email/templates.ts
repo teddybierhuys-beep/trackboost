@@ -11,6 +11,13 @@ export const esc = (s: string) =>
 
 const FOOTER = `${COMPANY.tradeName} is a trade name of ${COMPANY.legalName}, ${companyAddress}. KvK ${COMPANY.kvk}. Questions? ${COMPANY.email}`;
 
+/** Extra explanation per status, so the artist knows what happens next. */
+const STATUS_EXPLAINED: Record<string, string> = {
+  "Under review": "A campaign manager is listening to your track and reading your goals. You'll get another email with the decision.",
+  "In progress": "Your campaign is running. Updates and verified results appear in your dashboard as they come in.",
+  Rejected: "If you paid for this campaign, your service fee is refunded in full. Reply to this email if you have questions.",
+};
+
 function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }): EmailContent & { subject: string } {
   const body = paragraphs.map((p) => `<p style="margin:0 0 16px;line-height:1.6;color:#d6d3df">${esc(p)}</p>`).join("");
   const button = cta
@@ -42,18 +49,32 @@ export const templates = {
 
   verifyEmail: (p: { url: string }) =>
     layout("Confirm your email address", [
-      "Please confirm that this email address belongs to you. The link is valid for 48 hours.",
+      "Please confirm that this email address belongs to you. The link is valid for 48 hours. If it has expired, you can request a new one from your dashboard.",
       "If you didn't create a TrackBoost account, you can ignore this email.",
     ], { label: "Confirm email address", url: p.url }),
 
   passwordReset: (p: { url: string }) =>
     layout("Reset your password", [
-      "We received a request to reset your TrackBoost password. The link is valid for 1 hour and can be used once.",
+      "We received a request to reset your TrackBoost password. The link is valid for 1 hour and can be used once. After you choose a new password, you'll be signed out on all devices.",
       "If you didn't ask for this, you can ignore this email. Your password stays the same.",
     ], { label: "Choose a new password", url: p.url }),
 
+  passwordChanged: (p: { url: string }) =>
+    layout("Your password was changed", [
+      "The password of your TrackBoost account was just changed, and other devices were signed out.",
+      "Was this you? Then you don't need to do anything. If not, reset your password right away and contact us.",
+    ], { label: "Reset my password", url: p.url }),
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  accountDeleted: (_p: Record<string, never>) =>
+    layout("Your account has been deleted", [
+      "As you requested, your TrackBoost account, profile, campaigns and reports have been permanently deleted.",
+      "Order records are kept without your personal details, because the law requires us to keep them for bookkeeping.",
+      "Thank you for trying TrackBoost. You're always welcome back.",
+    ]),
+
   campaignSubmitted: (p: { campaign: string; reference: string; url: string }) =>
-    layout(`Campaign received: ${p.campaign}`, [
+    layout(`Campaign received: ${p.campaign} (${p.reference})`, [
       `Thanks! We've received your campaign "${p.campaign}" (ID ${p.reference}).`,
       "Our team will review it, usually within two working days. You'll get an email when the status changes.",
     ], { label: "View campaign", url: p.url }),
@@ -68,12 +89,13 @@ export const templates = {
     layout(`Campaign update: ${p.status}`, [
       `The status of campaign "${p.campaign}" (${p.reference}) is now: ${p.status}.`,
       ...(p.note ? [p.note] : []),
+      ...(STATUS_EXPLAINED[p.status] ? [STATUS_EXPLAINED[p.status]] : []),
     ], { label: "View campaign", url: p.url }),
 
   campaignCompleted: (p: { campaign: string; reference: string; url: string }) =>
     layout(`Campaign completed: ${p.campaign}`, [
       `Campaign ${p.reference} has finished. Your final report and verified results are available in your dashboard.`,
-      "Thank you for working with TrackBoost.",
+      "Thank you for working with TrackBoost. We'd love to hear how it went: just reply to this email with your feedback.",
     ], { label: "See your results", url: p.url }),
 
   campaignUpdate: (p: { campaign: string; reference: string; body: string; hasFile: boolean; url: string }) =>
@@ -95,9 +117,10 @@ export const templates = {
       "You can reply to this email directly to answer them.",
     ], { label: "Open messages", url: p.url }),
 
-  paymentConfirmed: (p: { reference: string; amount: string; packageName: string; url: string; testMode: boolean }) =>
+  paymentConfirmed: (p: { reference: string; amount: string; packageName: string; url: string; testMode: boolean; campaign?: string }) =>
     layout("Payment confirmed", [
-      `We received your payment of ${p.amount} for the ${p.packageName} package (order ${p.reference}).`,
+      `We received your payment of ${p.amount} for the ${p.packageName} package (order ${p.reference})${p.campaign ? ` for your campaign "${p.campaign}"` : ""}.`,
+      "Next: a campaign manager reviews your track, usually within two working days. You'll get an email with the decision.",
       ...(p.testMode ? ["This was a TEST MODE payment. No real money was charged."] : []),
       "This amount is our service fee. Any advertising budget is agreed and reported separately.",
     ], { label: "View order history", url: p.url }),

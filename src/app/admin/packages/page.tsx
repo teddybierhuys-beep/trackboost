@@ -17,7 +17,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
   const list = await getAllPackages();
   return (
     <>
-      <PageHeader title="Packages" description="Prices and included services shown on the website and in campaign submission. Existing campaigns keep the price they were bought at." actions={<ButtonLink href="/admin/packages/new"><Plus className="h-4 w-4" /> New package</ButtonLink>} />
+      <PageHeader title="Packages" description="Prices and included services shown on the website and in campaign submission. Existing campaigns keep the price they were bought at." actions={<><ButtonLink href="/pricing" target="_blank" variant="ghost">View pricing page ↗</ButtonLink><ButtonLink href="/admin/packages/new"><Plus className="h-4 w-4" /> New package</ButtonLink></>} />
       {sp.saved && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Package saved.</p>}
       <div className="grid gap-4 lg:grid-cols-3">
         {list.map((p) => (
