@@ -95,6 +95,11 @@ export const campaignSchema = z.object({
     .max(15, "Choose at most 15 countries."),
   audienceDescription: trimmed(1500).min(20, "Describe your ideal audience in at least 20 characters."),
   goals: trimmed(1500).min(20, "Describe your goals in at least 20 characters."),
+  releaseDate: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Use a valid date.")
+    .optional()
+    .transform((v) => v || null),
 });
 
 /** Admin shortcut for TrackBoost's own releases: only the essentials. */

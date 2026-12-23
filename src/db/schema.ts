@@ -191,6 +191,8 @@ export const campaigns = pgTable(
     targetCountries: jsonb("target_countries").$type<string[]>().notNull().default([]),
     audienceDescription: text("audience_description").notNull(),
     goals: text("goals").notNull(),
+    /** Optional planned (or past) release date, used for the artist's release plan and in pitches. */
+    releaseDate: date("release_date"),
     artworkFileId: uuid("artwork_file_id").references(() => files.id, { onDelete: "set null" }),
     status: campaignStatus("status").notNull().default("draft"),
     managerId: uuid("manager_id").references(() => users.id, { onDelete: "set null" }),

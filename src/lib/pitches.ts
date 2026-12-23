@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { deliverEmail } from "@/lib/email";
 import { curatorMatches, defaultPitch, renamePitch, renderPitch, spotifyTrackId } from "@/lib/pitch-text";
 import { spotifyConfigured, trackInfo } from "@/lib/spotify";
+import { themeTerms } from "@/lib/curator-finder";
 
 /** Campaigns we pitch for: approved and running ones (never drafts or unreviewed submissions). */
 export const PITCHABLE_STATUSES = ["approved", "in_progress"] as const;
@@ -89,6 +90,9 @@ export async function prepareCampaignPitches(c: Campaign): Promise<{ added: numb
   const fresh = all.filter((cur) => !done.has(cur.id) && curatorMatches(cur, c));
   if (fresh.length === 0) return { added: 0 };
   const names = await trackNames(c);
+  const style = themeTerms(`${c.name} ${c.audienceDescription} ${c.goals}`).filter((t) => t.toLowerCase() !== c.genre.toLowerCase()).slice(0, 2);
+  const today = new Date().toISOString().slice(0, 10);
+  const releaseDate = c.releaseDate && c.releaseDate > today ? c.releaseDate : null;
 
   const rows = fresh.map((cur) => {
     const { subject, body } = defaultPitch({
@@ -98,6 +102,8 @@ export async function prepareCampaignPitches(c: Campaign): Promise<{ added: numb
       artistName: names.artist,
       genre: c.genre,
       spotifyTrackUrl: c.spotifyTrackUrl,
+      style,
+      releaseDate,
     });
     return { campaignId: c.id, curatorId: cur.id, trackId, subject, body };
   });

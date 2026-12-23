@@ -14,9 +14,10 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PrintButton } from "@/components/ui/print-button";
 import { PageHeader, Section } from "@/components/ui/page";
+import { ReleasePlan } from "@/components/release-plan";
 import { requireUser } from "@/lib/auth/guards";
 import { getCampaignForViewer, getCampaignMetrics, getCampaignOrders, getCampaignTimeline } from "@/lib/campaigns";
-import { money } from "@/lib/format";
+import { date, money } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const user = await requireUser();
@@ -81,6 +82,9 @@ export default async function CampaignDetailPage({ params, searchParams }: { par
           </Section>
           <Section title="Timeline" description="Status changes, progress updates and reports from your campaign manager.">
             <Timeline items={timeline} />
+          </Section>
+          <Section title="Your release plan" description={c.releaseDate ? `Built from your release date, ${date(c.releaseDate)}.` : undefined}>
+            <ReleasePlan releaseDate={c.releaseDate} />
           </Section>
         </div>
         <div className="space-y-6">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LogoMark } from "@/components/ui/logo";
 
 const cols = [
-  { title: "Platform", links: [["Services", "/services"], ["Pricing", "/pricing"], ["Start a campaign", "/register"], ["Sign in", "/login"]] },
+  { title: "Platform", links: [["Services", "/services"], ["Release guide", "/guide"], ["Pricing", "/pricing"], ["Start a campaign", "/register"], ["Sign in", "/login"]] },
   { title: "Company", links: [["About", "/about"], ["FAQ", "/#faq"], ["Contact", "/contact"]] },
   { title: "Legal", links: [["Privacy policy", "/privacy"], ["Terms of use", "/terms"], ["Cookie policy", "/cookies"]] },
 ];

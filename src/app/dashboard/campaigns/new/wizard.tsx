@@ -6,7 +6,7 @@ import { saveCampaign } from "@/actions/campaigns";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
 import { COUNTRIES, GENRES } from "@/lib/constants";
-import { money } from "@/lib/format";
+import { date as fmtDate, money } from "@/lib/format";
 import { campaignSchema, normalizeSpotifyTrackUrl } from "@/lib/validation";
 
 const QUICK_COUNTRIES = ["NL", "BE", "DE", "GB", "US", "FR"] as const;
@@ -20,12 +20,12 @@ function Counter({ value, max }: { value: string; max: number }) {
 type Pkg = { id: string; slug: string; name: string; priceCents: number; currency: string; tagline: string; features: string[]; adSpendIncluded: boolean; adSpendNote: string; isHighlighted?: boolean };
 export type WizardValues = {
   packageId: string; name: string; artistName: string; spotifyTrackUrl: string; genre: string;
-  targetCountries: string[]; audienceDescription: string; goals: string;
+  targetCountries: string[]; audienceDescription: string; goals: string; releaseDate: string;
 };
 
 const STEPS = [
   { title: "Package", fields: ["packageId"] },
-  { title: "Release", fields: ["name", "artistName", "spotifyTrackUrl", "genre"] },
+  { title: "Release", fields: ["name", "artistName", "spotifyTrackUrl", "genre", "releaseDate"] },
   { title: "Audience", fields: ["targetCountries", "audienceDescription"] },
   { title: "Goals & artwork", fields: ["goals"] },
   { title: "Review", fields: [] },
@@ -250,6 +250,9 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                 {GENRES.map((g) => <option key={g}>{g}</option>)}
               </Select>
             </Field>
+            <Field label="Release date" name="releaseDate" optional error={errors.releaseDate} hint="Not out yet? Add the date and you get a release plan with concrete dates. Already out? You can leave it empty.">
+              <Input type="date" name="releaseDate" value={v.releaseDate} onChange={(e) => set("releaseDate", e.target.value)} error={errors.releaseDate} className="sm:max-w-[220px]" />
+            </Field>
           </div>
 
           {/* 3. Audience */}
@@ -368,6 +371,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                 ["Artist", v.artistName, 1],
                 ["Spotify track", v.spotifyTrackUrl, 1],
                 ["Genre", v.genre, 1],
+                ["Release date", v.releaseDate ? fmtDate(v.releaseDate) : "", 1],
                 ["Target countries", v.targetCountries.map((c) => COUNTRIES[c]).sort().join(", "), 2],
                 ["Ideal audience", v.audienceDescription, 2],
                 ["Goals", v.goals, 3],

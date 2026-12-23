@@ -15,7 +15,7 @@ import { startCheckout } from "@/lib/payments";
 import { rateLimit } from "@/lib/rate-limit";
 import { campaignSchema, fieldErrors } from "@/lib/validation";
 
-const FIELDS = ["packageId", "name", "artistName", "spotifyTrackUrl", "genre", "audienceDescription", "goals"] as const;
+const FIELDS = ["packageId", "name", "artistName", "spotifyTrackUrl", "genre", "audienceDescription", "goals", "releaseDate"] as const;
 
 /**
  * Creates (or updates a draft of) a campaign.

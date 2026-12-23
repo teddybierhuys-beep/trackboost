@@ -8,6 +8,7 @@ import { NavLink } from "./nav-link";
 export const SITE_NAV = [
   { href: "/services", label: "Services" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/guide", label: "Release guide" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];

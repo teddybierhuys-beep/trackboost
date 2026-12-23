@@ -18,6 +18,10 @@ export type PitchInput = {
   artistName: string;
   genre: string;
   spotifyTrackUrl: string;
+  /** Mood/style words from the campaign (e.g. "dreamy, winter"); shown next to the genre. */
+  style?: string[];
+  /** Upcoming release date (YYYY-MM-DD), mentioned when it is still in the future. */
+  releaseDate?: string | null;
 };
 
 export const OPT_OUT_LINE =
@@ -28,8 +32,9 @@ export function defaultPitch(p: PitchInput): { subject: string; body: string } {
   const body = [
     `Hi ${p.curatorName},`,
     "",
-    `I came across your playlist "${p.playlistName}" and saw that you welcome submissions. I'd like to share "${p.trackTitle}" by ${p.artistName} (${p.genre}) for your consideration:`,
+    `I came across your playlist "${p.playlistName}" and saw that you welcome submissions. I'd like to share "${p.trackTitle}" by ${p.artistName} (${[...(p.style ?? []), p.genre].join(", ")}) for your consideration:`,
     p.spotifyTrackUrl,
+    ...(p.releaseDate ? ["", `It comes out on ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${p.releaseDate}T12:00:00Z`))}.`] : []),
     "",
     "No payment is involved and there is no expectation of a placement. If it isn't a fit, no reply is needed.",
     "",

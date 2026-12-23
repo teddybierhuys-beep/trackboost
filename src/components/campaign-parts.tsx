@@ -51,6 +51,7 @@ export function CampaignDetails({ c, managerEmail }: { c: Campaign; managerEmail
     ["Artist", c.artistName],
     ["Package", c.packageName],
     ["Genre", c.genre],
+    ["Release date", c.releaseDate ? date(c.releaseDate) : "Not given"],
     ["Target countries", c.targetCountries.map((x) => COUNTRIES[x] ?? x).join(", ")],
     ["Start date", c.startDate ? date(c.startDate) : "To be scheduled"],
     ["End date", c.endDate ? date(c.endDate) : "To be scheduled"],

@@ -58,3 +58,13 @@ describe("pitch names from Spotify", () => {
     expect(renamePitch(r!, { title: "Winterlove", artist: "senna" }, { title: "Winter Love", artist: "AirSky Music" })).toBeNull();
   });
 });
+
+describe("pitch details", () => {
+  it("mentions mood words and an upcoming release date", async () => {
+    const { defaultPitch } = await import("@/lib/pitch-text");
+    const { body } = defaultPitch({ curatorName: "Sam", playlistName: "Cosy Winter", trackTitle: "Winter Love", artistName: "AirSky Music", genre: "Pop", spotifyTrackUrl: "https://open.spotify.com/track/6bjoowMeRYgtlMGIaLq545", style: ["winter"], releaseDate: "2027-01-08" });
+    expect(body).toContain("(winter, Pop)");
+    expect(body).toContain("It comes out on Friday 8 January.");
+    expect(body).toContain("No payment is involved");
+  });
+});

@@ -26,6 +26,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
     targetCountries: profile?.country ? [profile.country] : [],
     audienceDescription: "",
     goals: "",
+    releaseDate: "",
   };
   let draftId: string | undefined;
   let hasArtwork = false;
@@ -40,7 +41,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
     initial = {
       packageId: pkgs.some((p) => p.id === d.packageId) ? d.packageId! : initial.packageId,
       name: d.name, artistName: d.artistName, spotifyTrackUrl: d.spotifyTrackUrl, genre: d.genre,
-      targetCountries: d.targetCountries, audienceDescription: d.audienceDescription, goals: d.goals,
+      targetCountries: d.targetCountries, audienceDescription: d.audienceDescription, goals: d.goals, releaseDate: d.releaseDate ?? "",
     };
   }
 

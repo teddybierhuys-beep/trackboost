@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 export const dynamic = "force-dynamic";
 
 const PAGES: [string, number][] = [
-  ["/", 1], ["/services", 0.8], ["/pricing", 0.9], ["/about", 0.6], ["/contact", 0.6],
+  ["/", 1], ["/services", 0.8], ["/guide", 0.7], ["/pricing", 0.9], ["/about", 0.6], ["/contact", 0.6],
   ["/register", 0.5], ["/privacy", 0.2], ["/terms", 0.2], ["/cookies", 0.2],
 ];
 

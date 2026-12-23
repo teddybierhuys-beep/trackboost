@@ -36,3 +36,19 @@ test("only admins can open the own-release form", async ({ page }) => {
   const res = await page.request.get("/admin/campaigns/own-release", { maxRedirects: 0 });
   expect(res.status()).toBe(307);
 });
+
+test("release guide is public and a campaign with a release date shows a dated release plan", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('header a[href="/guide"]').first()).toBeVisible();
+  await page.goto("/guide");
+  await expect(page.getByRole("heading", { name: "How to release a song, step by step" })).toBeVisible();
+  await expect(page.getByText(/never pay for a placement/)).toBeVisible();
+
+  const [c] = await sql`select id from campaigns where name = 'Winter Love' limit 1`;
+  await sql`update campaigns set release_date = '2027-01-08' where id = ${c.id}`;
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.goto(`/dashboard/campaigns/${c.id}`);
+  await expect(page.getByRole("heading", { name: "Your release plan" })).toBeVisible();
+  await expect(page.getByText("Pitch it in Spotify for Artists")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Release plan" }).getByText("· 1 Jan 2027", { exact: true })).toBeVisible();
+});
