@@ -71,7 +71,7 @@ export async function changeCampaignStatus(_: FormState, form: FormData): Promis
   let found = "";
   if (!isPitchable(c) && (status === "approved" || status === "in_progress")) {
     const fresh = await getCampaignForPitching(id);
-    const r = fresh ? await autoFindCurators(fresh, staff.id, staff.artistName ?? "The TrackBoost team") : null;
+    const r = fresh ? await autoFindCurators(fresh, staff.id) : null;
     if (r && "added" in r) found = `&found=${r.added}&prepared=${r.prepared}`;
   }
   revalidatePath(`/admin/campaigns/${id}`);

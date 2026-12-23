@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { campaigns, curatorPitches, curators, type Campaign } from "@/db/schema";
 import { env } from "@/lib/env";
 import { deliverEmail } from "@/lib/email";
-import { curatorMatches, defaultPitch, renderPitch, spotifyTrackId } from "@/lib/pitch-text";
+import { curatorMatches, defaultPitch, renamePitch, renderPitch, spotifyTrackId } from "@/lib/pitch-text";
+import { spotifyConfigured, trackInfo } from "@/lib/spotify";
 
 /** Campaigns we pitch for: approved and running ones (never drafts or unreviewed submissions). */
 export const PITCHABLE_STATUSES = ["approved", "in_progress"] as const;
@@ -51,7 +52,32 @@ export async function getCampaignPitches(campaignId: string) {
  * Creates draft pitches for every matching curator who has not opted out and
  * has never been pitched this track. Returns how many drafts were added.
  */
-export async function prepareCampaignPitches(c: Campaign, senderName: string): Promise<{ added: number; reason?: string }> {
+/** Title and artist as they appear on Spotify (falls back to what the campaign says). */
+export async function trackNames(c: Pick<Campaign, "name" | "artistName" | "spotifyTrackUrl">): Promise<{ title: string; artist: string }> {
+  const id = spotifyTrackId(c.spotifyTrackUrl);
+  const t = id && spotifyConfigured() ? await trackInfo(id).catch(() => null) : null;
+  return { title: t?.name || c.name, artist: t?.artists || c.artistName };
+}
+
+/** Unsent drafts written with the account/campaign names get the Spotify title and artist (manual edits kept). */
+export async function refreshDraftNames(c: Campaign): Promise<number> {
+  const drafts = await db
+    .select({ id: curatorPitches.id, subject: curatorPitches.subject, body: curatorPitches.body })
+    .from(curatorPitches)
+    .where(and(eq(curatorPitches.campaignId, c.id), inArray(curatorPitches.status, ["draft", "failed"])));
+  if (drafts.length === 0) return 0;
+  const to = await trackNames(c);
+  let changed = 0;
+  for (const d of drafts) {
+    const next = renamePitch(d, { title: c.name, artist: c.artistName }, to);
+    if (!next) continue;
+    await db.update(curatorPitches).set(next).where(and(eq(curatorPitches.id, d.id), inArray(curatorPitches.status, ["draft", "failed"])));
+    changed++;
+  }
+  return changed;
+}
+
+export async function prepareCampaignPitches(c: Campaign): Promise<{ added: number; reason?: string }> {
   const trackId = spotifyTrackId(c.spotifyTrackUrl);
   if (!trackId) return { added: 0, reason: "The campaign has no valid Spotify track link." };
 
@@ -62,16 +88,16 @@ export async function prepareCampaignPitches(c: Campaign, senderName: string): P
   const done = new Set(already.map((r) => r.curatorId));
   const fresh = all.filter((cur) => !done.has(cur.id) && curatorMatches(cur, c));
   if (fresh.length === 0) return { added: 0 };
+  const names = await trackNames(c);
 
   const rows = fresh.map((cur) => {
     const { subject, body } = defaultPitch({
       curatorName: cur.name,
       playlistName: cur.playlistName,
-      trackTitle: c.name,
-      artistName: c.artistName,
+      trackTitle: names.title,
+      artistName: names.artist,
       genre: c.genre,
       spotifyTrackUrl: c.spotifyTrackUrl,
-      senderName,
     });
     return { campaignId: c.id, curatorId: cur.id, trackId, subject, body };
   });

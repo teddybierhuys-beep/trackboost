@@ -18,7 +18,6 @@ export type PitchInput = {
   artistName: string;
   genre: string;
   spotifyTrackUrl: string;
-  senderName: string;
 };
 
 export const OPT_OUT_LINE =
@@ -36,11 +35,34 @@ export function defaultPitch(p: PitchInput): { subject: string; body: string } {
     "",
     "Thank you for your time and for supporting independent music.",
     "",
-    "Best regards,",
-    p.senderName,
-    `TrackBoost, on behalf of ${p.artistName}`,
+    ...signature(p.artistName),
   ].join("\n");
   return { subject, body };
+}
+
+/** Signed with the artist name as it appears on Spotify; TrackBoost sends it for them. */
+export function signature(artistName: string): string[] {
+  return ["Best regards,", artistName, "(sent via TrackBoost)"];
+}
+
+/**
+ * Puts the right title and artist into a draft that was written with other names, keeping
+ * any manual changes elsewhere in the text. Returns null when nothing changes.
+ */
+export function renamePitch(
+  draft: { subject: string; body: string },
+  from: { title: string; artist: string },
+  to: { title: string; artist: string },
+): { subject: string; body: string } | null {
+  const swap = (t: string) =>
+    t
+      .split(`"${from.title}" by ${from.artist}`).join(`"${to.title}" by ${to.artist}`)
+      // Old signature: "Best regards," + sender (account name) + "TrackBoost, on behalf of …".
+      .replace(/Best regards,\n[^\n]*\nTrackBoost, on behalf of [^\n]*/, signature(to.artist).join("\n"))
+      .replace(/Best regards,\n[^\n]*\n\(sent via TrackBoost\)/, signature(to.artist).join("\n"));
+  const subject = swap(draft.subject);
+  const body = swap(draft.body);
+  return subject === draft.subject && body === draft.body ? null : { subject, body };
 }
 
 /** Plain text + opt-out footer, and a simple HTML version with clickable links. */

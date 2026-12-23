@@ -88,12 +88,12 @@ export async function importCurators(_: FormState, form: FormData): Promise<Form
 /* -------------------------------------------------------------- pitches */
 
 export async function preparePitches(form: FormData) {
-  const admin = await assertAdmin();
+  await assertAdmin();
   const id = uuid(form.get("campaignId"));
   const c = await getCampaignForPitching(id);
   if (!c) throw new Error("Campaign not found");
   if (!isPitchable(c)) redirect(`/admin/campaigns/${id}/pitches?error=${encodeURIComponent("Approve the campaign first. Pitches are only prepared for approved or running campaigns.")}`);
-  const { added, reason } = await prepareCampaignPitches(c, admin.artistName ?? "The TrackBoost team");
+  const { added, reason } = await prepareCampaignPitches(c);
   revalidatePath(`/admin/campaigns/${id}/pitches`);
   if (reason) redirect(`/admin/campaigns/${id}/pitches?error=${encodeURIComponent(reason)}`);
   redirect(`/admin/campaigns/${id}/pitches?prepared=${added}`);

@@ -8,7 +8,7 @@ describe("curator pitches", () => {
   });
 
   it("writes an honest pitch with an opt-out line", () => {
-    const { subject, body } = defaultPitch({ curatorName: "Sam", playlistName: "Indie NL", trackTitle: "Summer Days", artistName: "Air Sky Music", genre: "Dance", spotifyTrackUrl: "https://open.spotify.com/track/09LkHm0LtyYjf6pTaqvk6q", senderName: "Team" });
+    const { subject, body } = defaultPitch({ curatorName: "Sam", playlistName: "Indie NL", trackTitle: "Summer Days", artistName: "Air Sky Music", genre: "Dance", spotifyTrackUrl: "https://open.spotify.com/track/09LkHm0LtyYjf6pTaqvk6q" });
     expect(subject).toContain("Summer Days");
     expect(body).toContain("No payment is involved");
     expect(body).not.toMatch(/guarantee/i);
@@ -39,5 +39,22 @@ describe("curator pitches", () => {
     expect(rows[0]).toMatchObject({ name: "DJ Sam", email: "sam@example.com", playlistName: "Disco House 2026", followers: 1234 });
     expect(rows[0].submissionSource).toContain("Send demos; email me");
     expect(skipped.map((s) => s.reason)).toEqual(["no email address", "flagged as paid submission", "duplicate email in file"]);
+  });
+});
+
+describe("pitch names from Spotify", () => {
+  it("swaps title, artist and signature in an unsent draft but keeps manual edits", async () => {
+    const { renamePitch } = await import("@/lib/pitch-text");
+    const draft = {
+      subject: 'Submission for Indie NL: "Winterlove" by senna',
+      body: 'Hi Sam,\n\nI\'d like to share "Winterlove" by senna (Pop) for your consideration.\nMy own extra line.\n\nBest regards,\nsenna\nTrackBoost, on behalf of senna',
+    };
+    const r = renamePitch(draft, { title: "Winterlove", artist: "senna" }, { title: "Winter Love", artist: "AirSky Music" });
+    expect(r?.subject).toBe('Submission for Indie NL: "Winter Love" by AirSky Music');
+    expect(r?.body).toContain('"Winter Love" by AirSky Music (Pop)');
+    expect(r?.body).toContain("My own extra line.");
+    expect(r?.body).toMatch(/Best regards,\nAirSky Music\n\(sent via TrackBoost\)$/);
+    expect(r?.body).not.toContain("senna");
+    expect(renamePitch(r!, { title: "Winterlove", artist: "senna" }, { title: "Winter Love", artist: "AirSky Music" })).toBeNull();
   });
 });

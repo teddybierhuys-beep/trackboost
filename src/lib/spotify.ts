@@ -96,10 +96,17 @@ export async function searchPlaylists(q: string, opts: { market?: string; pages?
 }
 
 /** Title and artist names of one track (null if Spotify doesn't know it). */
+const trackCache = new Map<string, { at: number; info: { name: string; artists: string } }>();
 export async function trackInfo(id: string): Promise<{ name: string; artists: string } | null> {
+  const hit = trackCache.get(id);
+  if (hit && Date.now() - hit.at < 3_600_000) return hit.info;
   const t = await api<{ name?: string; artists?: { name?: string }[] }>(`tracks/${id}`, {});
   if (!t?.name) return null;
-  return { name: t.name, artists: (t.artists ?? []).map((a) => a.name).filter(Boolean).join(", ") };
+  const names = (t.artists ?? []).map((a) => a.name).filter((n): n is string => Boolean(n));
+  const artists = names.length > 1 ? `${names.slice(0, -1).join(", ")} & ${names.at(-1)}` : (names[0] ?? "");
+  const info = { name: t.name, artists };
+  trackCache.set(id, { at: Date.now(), info });
+  return info;
 }
 
 /** Follower count and full description of one playlist. */

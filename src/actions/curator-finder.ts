@@ -58,7 +58,7 @@ export async function addFoundCuratorsAction(form: FormData) {
   }
   const added = await addCandidates(c, picked, admin.id);
   let prepared = 0;
-  if (isPitchable(c)) prepared = (await prepareCampaignPitches(c, admin.artistName ?? "The TrackBoost team")).added;
+  if (isPitchable(c)) prepared = (await prepareCampaignPitches(c)).added;
   revalidatePath(`/admin/campaigns/${c.id}/pitches`);
   redirect(`/admin/campaigns/${c.id}/pitches?added=${added}&prepared=${prepared}`);
 }

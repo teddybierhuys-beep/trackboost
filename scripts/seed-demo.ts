@@ -84,7 +84,7 @@ async function main() {
   const trackId = spotifyTrackId(live.spotifyTrackUrl)!;
   await db.insert(s.curatorPitches).values(demoCurators.filter((cur) => curatorMatches(cur, live)).map((cur) => ({
     campaignId: live.id, curatorId: cur.id, trackId,
-    ...defaultPitch({ curatorName: cur.name, playlistName: cur.playlistName, trackTitle: live.name, artistName: live.artistName, genre: live.genre, spotifyTrackUrl: live.spotifyTrackUrl, senderName: "The TrackBoost team" }),
+    ...defaultPitch({ curatorName: cur.name, playlistName: cur.playlistName, trackTitle: live.name, artistName: live.artistName, genre: live.genre, spotifyTrackUrl: live.spotifyTrackUrl}),
   })));
   console.log(`✓ Demo data added. Sign in as ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   await pg.end();

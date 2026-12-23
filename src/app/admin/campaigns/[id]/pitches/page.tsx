@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, Section } from "@/components/ui/page";
 import { requireAdmin } from "@/lib/auth/guards";
 import { COUNTRIES } from "@/lib/constants";
 import { env } from "@/lib/env";
-import { getCampaignForPitching, getCampaignPitches, isPitchable, pitchLimits, sentInLast24h } from "@/lib/pitches";
+import { getCampaignForPitching, getCampaignPitches, isPitchable, pitchLimits, refreshDraftNames, sentInLast24h } from "@/lib/pitches";
 import { spotifyConfigured } from "@/lib/spotify";
 import { FindCurators } from "./find-curators";
 import { PitchRow } from "./pitch-row";
@@ -24,6 +24,8 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const c = await getCampaignForPitching(id);
   if (!c) notFound();
+  // Drafts always use the title and artist as they appear on Spotify.
+  await refreshDraftNames(c);
   const [rows, sentToday] = await Promise.all([getCampaignPitches(id), sentInLast24h()]);
   const limits = pitchLimits();
   const provider = env().EMAIL_PROVIDER;

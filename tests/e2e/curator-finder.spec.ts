@@ -22,6 +22,10 @@ test("admin creates an internal campaign for an own release, finds curators on S
   await expect(page.getByText("Curators searched automatically: 1 new curator added to your list. 1 pitch email prepared.")).toBeVisible();
   await expect(page.getByText("good.curator@curators.test").first()).toBeVisible();
   await expect(page.getByText("paid@curators.test")).toHaveCount(0);
+  // The email uses the title and artist from Spotify, not the admin account's name.
+  const [pitch] = await sql`select p.subject, p.body from curator_pitches p join campaigns c on c.id = p.campaign_id where c.name = 'Winter Love'`;
+  expect(pitch.subject).toContain('"Winter Love" by AirSky Music');
+  expect(pitch.body).toMatch(/Best regards,\nAirSky Music\n\(sent via TrackBoost\)$/);
 
   // Searching again finds nothing new: the curator is already in the list.
   await page.getByRole("button", { name: "Find curators" }).click();

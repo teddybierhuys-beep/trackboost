@@ -80,13 +80,13 @@ export type AutoResult = { added: number; prepared: number } | { error: string }
  * prepares pitch emails. Nothing is sent: staff still check the emails and press Send all.
  * Never throws, so it can't block the approval itself.
  */
-export async function autoFindCurators(c: Campaign, userId: string, senderName: string): Promise<AutoResult> {
+export async function autoFindCurators(c: Campaign, userId: string): Promise<AutoResult> {
   if (!spotifyConfigured() || !isPitchable(c)) return null;
   try {
     const { candidates } = await searchCurators(c, [], AUTO_MAX * 2);
     const good = candidates.filter((x) => x.score >= AUTO_MIN_SCORE).slice(0, AUTO_MAX);
     const added = await addCandidates(c, good, userId);
-    const { added: prepared } = await prepareCampaignPitches(c, senderName);
+    const { added: prepared } = await prepareCampaignPitches(c);
     await addTimelineEntry({
       campaignId: c.id, authorId: userId, kind: "note", visibility: "internal",
       body: `Automatic curator search: ${added} new curator${added === 1 ? "" : "s"} found on Spotify, ${prepared} pitch email${prepared === 1 ? "" : "s"} prepared (not sent yet).`,

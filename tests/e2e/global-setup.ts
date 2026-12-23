@@ -30,7 +30,7 @@ export default async function globalSetup() {
       const offset = Number(new URL(req.url, "http://x").searchParams.get("offset") ?? 0);
       return res.end(JSON.stringify({ playlists: { items: offset === 0 ? PLAYLISTS : [] } }));
     }
-    if (req.url?.startsWith("/v1/tracks/")) return res.end(JSON.stringify({ name: "Winter Love", artists: [{ name: "AirSky Music" }] }));
+    if (req.url?.startsWith("/v1/tracks/6bjoowMeRYgtlMGIaLq545")) return res.end(JSON.stringify({ name: "Winter Love", artists: [{ name: "AirSky Music" }] }));
     if (req.url?.startsWith("/v1/playlists/")) return res.end(JSON.stringify({ followers: { total: 1234 } }));
     res.statusCode = 404;
     res.end("{}");

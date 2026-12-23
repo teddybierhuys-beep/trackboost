@@ -63,7 +63,7 @@ export async function createOwnReleaseAction(_: FormState, form: FormData): Prom
   await addTimelineEntry({ campaignId: campaign.id, authorId: admin.id, kind: "status_change", visibility: "artist", body: "Own release created by TrackBoost (no payment). Status: Approved." });
   revalidatePath("/admin/campaigns");
 
-  const found = await autoFindCurators(campaign, admin.id, admin.artistName ?? "The TrackBoost team");
+  const found = await autoFindCurators(campaign, admin.id);
   const q = found && "added" in found ? `?added=${found.added}&prepared=${found.prepared}&auto=1` : found ? `?error=${encodeURIComponent(found.error)}` : "";
   redirect(`/admin/campaigns/${campaign.id}/pitches${q}`);
 }
