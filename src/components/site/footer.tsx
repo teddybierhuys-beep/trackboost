@@ -5,7 +5,7 @@ import { LogoMark } from "@/components/ui/logo";
 const cols = [
   { title: "Platform", links: [["Services", "/services"], ["Pricing", "/pricing"], ["Start a campaign", "/register"], ["Sign in", "/login"]] },
   { title: "Company", links: [["About", "/about"], ["FAQ", "/#faq"], ["Contact", "/contact"]] },
-  { title: "Legal", links: [["Privacy policy", "/privacy"], ["Terms & conditions", "/terms"], ["Cookie policy", "/cookies"]] },
+  { title: "Legal", links: [["Privacy policy", "/privacy"], ["Terms of use", "/terms"], ["Cookie policy", "/cookies"]] },
 ];
 
 export function SiteFooter() {

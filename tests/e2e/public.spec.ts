@@ -25,9 +25,10 @@ test.describe("public website", () => {
       await nav.getByRole("link", { name: link }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     }
-    for (const [path, heading] of [["/privacy", "Privacy policy"], ["/terms", "Terms & conditions"], ["/cookies", "Cookie policy"]]) {
+    for (const [path, heading] of [["/privacy", "Privacy policy"], ["/terms", "Terms of use"], ["/cookies", "Cookie policy"]]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      await expect(page.getByText("legal professional")).toHaveCount(0);
     }
   });
 
