@@ -36,6 +36,13 @@
       "when": 1798036431732,
       "tag": "0004_package_kind_pitch_outcome",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798040313109,
+      "tag": "0005_curators_searched_at",
+      "breakpoints": true
     }
   ]
 }

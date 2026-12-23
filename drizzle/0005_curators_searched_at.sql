@@ -1,0 +1,1 @@
+ALTER TABLE "campaigns" ADD COLUMN "curators_searched_at" timestamp with time zone;

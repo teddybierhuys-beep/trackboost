@@ -1,7 +1,7 @@
 import "server-only";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { curators, type Campaign } from "@/db/schema";
+import { campaigns, curators, type Campaign } from "@/db/schema";
 import { addTimelineEntry } from "@/lib/campaigns";
 import { buildQueries, buildRelatedQueries, evaluatePlaylist, relatedTerms, type Candidate } from "@/lib/curator-finder";
 import { isPitchable, pitchCount, prepareCampaignPitches } from "@/lib/pitches";
@@ -88,7 +88,7 @@ export async function searchCurators(
 }
 
 /** Saves found curators (validated again on the server). Returns how many were new. */
-export async function addCandidates(c: Pick<Campaign, "genre" | "targetCountries">, list: Partial<Candidate>[], userId: string): Promise<number> {
+export async function addCandidates(c: Pick<Campaign, "genre" | "targetCountries">, list: Partial<Candidate>[], userId: string | null): Promise<number> {
   let added = 0;
   for (const v of list) {
     const parsed = curatorSchema.safeParse({
@@ -119,8 +119,9 @@ export type AutoResult = { added: number; prepared: number; total: number; note?
  * prepares pitch emails. Nothing is sent: staff still check the emails and press Send all.
  * Never throws, so it can't block the approval itself.
  */
-export async function autoFindCurators(c: Campaign, userId: string): Promise<AutoResult> {
+export async function autoFindCurators(c: Campaign, userId: string | null): Promise<AutoResult> {
   if (!spotifyConfigured() || !isPitchable(c)) return null;
+  await db.update(campaigns).set({ curatorsSearchedAt: new Date() }).where(eq(campaigns.id, c.id));
   try {
     // Aim for CURATOR_TARGET pitches in total for this campaign (emails already prepared or sent count).
     const have = await pitchCount(c.id);

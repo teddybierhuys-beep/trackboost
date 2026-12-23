@@ -202,6 +202,8 @@ export const campaigns = pgTable(
     endDate: date("end_date"),
     /** 0–100, set by staff to show delivery progress. */
     progress: integer("progress").notNull().default(0),
+    /** Last automatic curator search (background top-up to the target). */
+    curatorsSearchedAt: timestamp("curators_searched_at", { withTimezone: true }),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     ...timestamps,
   },

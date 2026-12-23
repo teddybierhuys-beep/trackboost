@@ -43,6 +43,7 @@ export default defineConfig({
       EMAIL_PROVIDER: "outbox",
       STAFF_NOTIFY_EMAIL: "team@e2e.test",
       // Fake Spotify API started in global-setup.ts.
+      CURATOR_BACKGROUND: "false",
       SPOTIFY_CLIENT_ID: "e2e-id",
       SPOTIFY_CLIENT_SECRET: "e2e-secret",
       SPOTIFY_ACCOUNTS_URL: "http://localhost:3199",
