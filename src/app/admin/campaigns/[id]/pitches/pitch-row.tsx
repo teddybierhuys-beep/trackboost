@@ -1,11 +1,12 @@
 "use client";
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
-import { deletePitchDraft, savePitch, setPitchSelected } from "@/actions/curators";
+import { deletePitchDraft, savePitch, setPitchOutcome, setPitchSelected } from "@/actions/curators";
+import { PITCH_OUTCOMES } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { Field, FormMessage, Input, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
 
-type Pitch = { id: string; subject: string; body: string; selected: boolean; status: "draft" | "sending" | "sent" | "failed" | "skipped"; error: string | null; sentAt: string | null };
+type Pitch = { id: string; subject: string; body: string; selected: boolean; status: "draft" | "sending" | "sent" | "failed" | "skipped"; error: string | null; sentAt: string | null; outcome?: string | null };
 type Cur = { name: string; email: string; playlistName: string; playlistUrl: string; followers: number | null; optedOut: boolean; submissionSource: string };
 
 const STATUS = {
@@ -67,6 +68,17 @@ export function PitchRow({ pitch, curator }: { pitch: Pitch; curator: Cur }) {
             )}
           </div>
         </details>
+        {pitch.status === "sent" && (
+          <select
+            aria-label={`Reply from ${curator.name}`}
+            defaultValue={pitch.outcome ?? ""}
+            onChange={(ev) => { const v = ev.target.value; start(() => setPitchOutcome(pitch.id, v)); }}
+            className="h-8 shrink-0 rounded-lg border border-white/10 bg-ink-900 px-2 text-xs text-fg-muted"
+          >
+            <option value="">No reply yet</option>
+            {Object.entries(PITCH_OUTCOMES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        )}
       </div>
     </li>
   );

@@ -153,6 +153,8 @@ export const packages = pgTable("packages", {
   features: jsonb("features").$type<string[]>().notNull().default([]),
   adSpendIncluded: boolean("ad_spend_included").notNull().default(false),
   adSpendNote: text("ad_spend_note").notNull().default(""),
+  /** "marketing" (ads, may need ad budget) or "outreach" (curator pitching only, no ads). */
+  kind: text("kind").notNull().default("marketing"),
   durationDays: integer("duration_days").notNull().default(28),
   isActive: boolean("is_active").notNull().default(true),
   isHighlighted: boolean("is_highlighted").notNull().default(false),
@@ -377,6 +379,8 @@ export const curatorPitches = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     sentBy: uuid("sent_by").references(() => users.id, { onDelete: "set null" }),
     error: text("error"),
+    /** What came of a sent pitch, set by staff: replied | added | declined (null = no reply yet). */
+    outcome: text("outcome"),
     ...timestamps,
   },
   (t) => [

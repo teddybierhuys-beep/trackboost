@@ -52,3 +52,26 @@ test("release guide is public and a campaign with a release date shows a dated r
   await expect(page.getByText("Pitch it in Spotify for Artists")).toBeVisible();
   await expect(page.getByRole("list", { name: "Release plan" }).getByText("· 1 Jan 2027", { exact: true })).toBeVisible();
 });
+
+test("Playlist Pitch package: money-back rule on pricing and terms, artist sees contacted curators without emails", async ({ page }) => {
+  await page.goto("/pricing");
+  const card = page.locator("div.rounded-2xl").filter({ hasText: "PLAYLIST PITCH" });
+  await expect(card.getByText("€49")).toBeVisible();
+  await expect(card.getByText(/Money back if we contact fewer than 20 curators/)).toBeVisible();
+  await expect(card.getByText(/Advertising spend/)).toHaveCount(0);
+  await page.goto("/terms");
+  await expect(page.getByText(/If we contact fewer than 20 curators for your track within 28 days/)).toBeVisible();
+
+  // A sent pitch with a reply shows up for the artist (the admin owns the Winter Love campaign).
+  const [c] = await sql`select id from campaigns where name = 'Winter Love' limit 1`;
+  await sql`update curator_pitches set status = 'sent', sent_at = now() - interval '2 days' where campaign_id = ${c.id}`;
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.goto(`/admin/campaigns/${c.id}/pitches`);
+  await page.getByLabel(/Reply from/).first().selectOption("added");
+  await page.waitForTimeout(500);
+  await page.goto(`/dashboard/campaigns/${c.id}`);
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Curators contacted" }) });
+  await expect(section.getByText("Indie Nederland Fresh")).toBeVisible();
+  await expect(section.getByText("Added to playlist")).toBeVisible();
+  await expect(page.getByText("good.curator@curators.test")).toHaveCount(0);
+});

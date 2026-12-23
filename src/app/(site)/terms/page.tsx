@@ -62,6 +62,7 @@ export default function TermsPage() {
         <li>Campaign not started yet: you may cancel and get the full service fee back.</li>
         <li>Campaign started: the service fee is not refunded for work already delivered. If we cannot deliver part of what your package includes, we refund that part.</li>
         <li>Advertising budget that was not spent: always refunded.</li>
+        <li>Playlist Pitch (curator outreach) package: we first check whether your track suits the playlists of curators who invite submissions. If it doesn&apos;t, you get the full fee back. If we contact fewer than 20 curators for your track within 28 days of the campaign start, you also get the full fee back. Contacting curators is what we promise; whether a curator replies or adds your song is always their own decision, so a lack of replies or placements is not a reason for a refund.</li>
       </ul>
 
       <h2>9. Your music and materials</h2>

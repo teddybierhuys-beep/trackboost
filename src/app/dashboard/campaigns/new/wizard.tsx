@@ -5,7 +5,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { saveCampaign } from "@/actions/campaigns";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Select, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
-import { COUNTRIES, GENRES } from "@/lib/constants";
+import { COUNTRIES, GENRES, OUTREACH_MIN_CURATORS } from "@/lib/constants";
 import { date as fmtDate, money } from "@/lib/format";
 import { campaignSchema, normalizeSpotifyTrackUrl } from "@/lib/validation";
 
@@ -17,7 +17,7 @@ function Counter({ value, max }: { value: string; max: number }) {
   return <span className={clsx("tabular-nums", value.length > max * 0.9 ? "text-warning" : "text-fg-subtle")}>{value.length}/{max}</span>;
 }
 
-type Pkg = { id: string; slug: string; name: string; priceCents: number; currency: string; tagline: string; features: string[]; adSpendIncluded: boolean; adSpendNote: string; isHighlighted?: boolean };
+type Pkg = { id: string; slug: string; name: string; priceCents: number; currency: string; tagline: string; features: string[]; adSpendIncluded: boolean; adSpendNote: string; isHighlighted?: boolean; kind?: string };
 export type WizardValues = {
   packageId: string; name: string; artistName: string; spotifyTrackUrl: string; genre: string;
   targetCountries: string[]; audienceDescription: string; goals: string; releaseDate: string;
@@ -218,7 +218,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
                       {p.features.map((f) => <span key={f} className="flex gap-2 text-[13px] text-fg-muted"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-400" />{f}</span>)}
                     </span>
                     <span className="mt-4 rounded-md bg-white/[0.03] px-2.5 py-2 text-[12px] leading-5 text-fg-subtle">
-                      {p.adSpendIncluded ? "Advertising spend included" : "Advertising spend not included"}{p.adSpendNote ? ` — ${p.adSpendNote}` : ""}
+                      {p.kind === "outreach" ? `No ads. Money back if we contact fewer than ${OUTREACH_MIN_CURATORS} curators.` : <>{p.adSpendIncluded ? "Advertising spend included" : "Advertising spend not included"}{p.adSpendNote ? ` — ${p.adSpendNote}` : ""}</>}
                     </span>
                   </button>
                 );
@@ -392,7 +392,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
             )}
             <div className="mt-5 rounded-lg bg-white/[0.03] p-4 text-[13px] leading-6 text-fg-muted">
               By submitting you confirm you own or control the rights to this music. We review every campaign before it starts. We never guarantee streams or playlist placements. If we reject your campaign, your service fee is refunded in full.
-              {pkg && !pkg.adSpendIncluded && <> Advertising spend is not included in this package and will be agreed with you separately.</>}
+              {pkg && pkg.kind === "outreach" && <> We first check whether your track suits curators&apos; playlists; if it doesn&apos;t, you get a full refund. We contact at least {OUTREACH_MIN_CURATORS} curators who publicly invite submissions, or refund your fee. Curators decide themselves.</>}
+              {pkg && pkg.kind !== "outreach" && !pkg.adSpendIncluded && <> Advertising spend is not included in this package and will be agreed with you separately.</>}
             </div>
             {!emailVerified && (
               <p className="mt-4 rounded-lg border border-warning/25 bg-warning/10 p-3 text-[13px] text-warning">Confirm your email address to submit. You can save this campaign as a draft now.</p>

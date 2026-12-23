@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { curatorPitches, curators } from "@/db/schema";
 import type { FormState } from "@/components/ui/form";
 import { assertAdmin } from "@/lib/auth/guards";
-import { COUNTRIES, GENRES } from "@/lib/constants";
+import { COUNTRIES, GENRES, PITCH_OUTCOMES } from "@/lib/constants";
 import { parseCuratorCsv } from "@/lib/pitch-text";
 import { getCampaignForPitching, isPitchable, prepareCampaignPitches, sendNextPitch, type SendStep } from "@/lib/pitches";
 import { curatorSchema, fieldErrors, pitchEditSchema } from "@/lib/validation";
@@ -118,6 +118,14 @@ export async function setPitchSelected(pitchId: string, selected: boolean) {
   await assertAdmin();
   const id = uuid(pitchId);
   await db.update(curatorPitches).set({ selected }).where(and(eq(curatorPitches.id, id), eq(curatorPitches.status, "draft")));
+}
+
+/** Records what came of a sent pitch (shown to the artist). Empty = no reply yet. */
+export async function setPitchOutcome(pitchId: string, outcome: string) {
+  await assertAdmin();
+  const id = uuid(pitchId);
+  const value = outcome in PITCH_OUTCOMES ? outcome : null;
+  await db.update(curatorPitches).set({ outcome: value }).where(and(eq(curatorPitches.id, id), eq(curatorPitches.status, "sent")));
 }
 
 /** Removes an unsent draft. The curator can be prepared again later. */

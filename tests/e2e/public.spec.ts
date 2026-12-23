@@ -10,8 +10,8 @@ test.describe("public website", () => {
     for (const h of ["Everything a release needs to be heard", "From submission to results in three steps", "Simple packages, transparent costs", "Promotion you can explain to anyone", "Questions, answered honestly"]) {
       await expect(page.getByRole("heading", { name: h })).toBeVisible();
     }
-    // Three package cards with a price and a choose-button (prices are editable by admins).
-    await expect(page.getByRole("link", { name: /^Choose / })).toHaveCount(3);
+    // Four package cards with a price and a choose-button (prices are editable by admins).
+    await expect(page.getByRole("link", { name: /^Choose / })).toHaveCount(4);
     await expect(page.getByText("service fee").first()).toBeVisible();
     // FAQ expands
     await page.getByText("Do you guarantee streams or playlist placements?").click();

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteDraft, payOrder } from "@/actions/campaigns";
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { packages, users } from "@/db/schema";
 import { CampaignAnalytics } from "@/components/campaign-analytics";
 import { CampaignDetails, ProgressBar, StatusTrack, Timeline } from "@/components/campaign-parts";
 import { OrderBadge, StatusBadge } from "@/components/ui/badge";
@@ -15,6 +15,8 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { PrintButton } from "@/components/ui/print-button";
 import { PageHeader, Section } from "@/components/ui/page";
 import { ReleasePlan } from "@/components/release-plan";
+import { ContactedCurators } from "@/components/contacted-curators";
+import { getContactedCurators } from "@/lib/pitches";
 import { requireUser } from "@/lib/auth/guards";
 import { getCampaignForViewer, getCampaignMetrics, getCampaignOrders, getCampaignTimeline } from "@/lib/campaigns";
 import { date, money } from "@/lib/format";
@@ -34,12 +36,15 @@ export default async function CampaignDetailPage({ params, searchParams }: { par
   if (!row || row.campaign.userId !== user.id) notFound();
   const c = row.campaign;
 
-  const [timeline, metrics, campaignOrders, manager] = await Promise.all([
+  const [timeline, metrics, campaignOrders, manager, contacted, pkg] = await Promise.all([
     getCampaignTimeline(c.id, user),
     getCampaignMetrics(c.id),
     getCampaignOrders(c.id),
     c.managerId ? db.select({ email: users.email }).from(users).where(eq(users.id, c.managerId)).then((r) => r[0]) : null,
+    getContactedCurators(c.id),
+    c.packageId ? db.select({ kind: packages.kind }).from(packages).where(eq(packages.id, c.packageId)).then((r) => r[0]) : null,
   ]);
+  const outreach = pkg?.kind === "outreach";
   const unpaid = campaignOrders.find((o) => o.status === "pending" || o.status === "failed" || o.status === "cancelled");
   const paid = campaignOrders.find((o) => o.status !== "pending" && o.status !== "failed" && o.status !== "cancelled");
   const features = row.pkg?.features ?? [];
@@ -83,6 +88,11 @@ export default async function CampaignDetailPage({ params, searchParams }: { par
           <Section title="Timeline" description="Status changes, progress updates and reports from your campaign manager.">
             <Timeline items={timeline} />
           </Section>
+          {(outreach || contacted.length > 0) && (
+            <Section title="Curators contacted" description="Playlist curators who publicly invite submissions and received a personal pitch for your song.">
+              <ContactedCurators rows={contacted} outreach={outreach} />
+            </Section>
+          )}
           <Section title="Your release plan" description={c.releaseDate ? `Built from your release date, ${date(c.releaseDate)}.` : undefined}>
             <ReleasePlan releaseDate={c.releaseDate} />
           </Section>

@@ -20,6 +20,13 @@ export const COUNTRIES: Record<string, string> = {
   VN: "Vietnam",
 };
 
+/** Outreach packages promise at least this many curators contacted, or the fee back. */
+export const OUTREACH_MIN_CURATORS = 20;
+
+/** What came of a sent pitch (entered by staff, shown to the artist). */
+export const PITCH_OUTCOMES = { replied: "Replied", added: "Added to playlist", declined: "Not a fit" } as const;
+export type PitchOutcome = keyof typeof PITCH_OUTCOMES;
+
 /** Package name used for TrackBoost's own releases (no payment). */
 export const OWN_RELEASE_PACKAGE = "Own release (internal)";
 

@@ -28,6 +28,18 @@ const PACKAGES = [
     adSpendNote: "Ad budget is agreed with you separately before launch.",
   },
   {
+    slug: "playlist-pitch", name: "PLAYLIST PITCH", priceCents: 4900, sortOrder: 2, isHighlighted: false, kind: "outreach",
+    tagline: "We pitch your song to at least 20 fitting playlist curators. If we can't, you get your money back.",
+    features: [
+      "Suitability check of your track (full refund if it isn't a fit)",
+      "Personal pitch to at least 20 curators who publicly invite submissions",
+      "Overview of every curator contacted and their reply",
+      "Help with your own Spotify for Artists pitch",
+      "No payments to curators, no guaranteed placements",
+    ],
+    adSpendNote: "",
+  },
+  {
     slug: "premium", name: "PREMIUM", priceCents: 14900, sortOrder: 3, isHighlighted: false,
     tagline: "Full campaign management with multiple creatives and ongoing optimisation.",
     features: ["Full campaign management", "Multiple advertising creatives", "Audience targeting", "Campaign optimization", "Detailed performance report"],

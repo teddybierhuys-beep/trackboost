@@ -53,7 +53,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
         <p className="text-sm text-fg-muted">No packages are available right now. Please check back soon.</p>
       ) : (
         <CampaignWizard
-          packages={pkgs.map(({ id, slug, name, priceCents, currency, tagline, features, adSpendIncluded, adSpendNote, isHighlighted }) => ({ id, slug, name, priceCents, currency, tagline, features, adSpendIncluded, adSpendNote, isHighlighted }))}
+          packages={pkgs.map(({ id, slug, name, priceCents, currency, tagline, features, adSpendIncluded, adSpendNote, isHighlighted, kind }) => ({ id, slug, name, priceCents, currency, tagline, features, adSpendIncluded, adSpendNote, isHighlighted, kind }))}
           initial={initial}
           draftId={draftId}
           hasArtwork={hasArtwork}

@@ -3,13 +3,14 @@ import { Check } from "lucide-react";
 import type { Package } from "@/db/schema";
 import { ButtonLink } from "@/components/ui/button";
 import { money } from "@/lib/format";
+import { OUTREACH_MIN_CURATORS } from "@/lib/constants";
 
 export function PricingCards({ packages, ctaHref = "/register" }: { packages: Package[]; ctaHref?: string }) {
   if (packages.length === 0) {
     return <p className="text-center text-sm text-fg-muted">Packages will be available soon.</p>;
   }
   return (
-    <div className={clsx("grid gap-5", packages.length >= 3 ? "lg:grid-cols-3" : "md:grid-cols-2")}>
+    <div className={clsx("grid gap-5", packages.length >= 4 ? "md:grid-cols-2 xl:grid-cols-4" : packages.length === 3 ? "lg:grid-cols-3" : "md:grid-cols-2")}>
       {packages.map((p) => (
         <div
           key={p.id}
@@ -40,8 +41,9 @@ export function PricingCards({ packages, ctaHref = "/register" }: { packages: Pa
             ))}
           </ul>
           <p className="mt-6 rounded-lg bg-white/[0.03] px-3 py-2.5 text-xs leading-5 text-fg-muted">
-            {p.adSpendIncluded ? "Advertising spend included" : "Advertising spend not included"}
-            {p.adSpendNote ? ` — ${p.adSpendNote}` : "."}
+            {p.kind === "outreach"
+              ? `No ads, no ad budget. Money back if we contact fewer than ${OUTREACH_MIN_CURATORS} curators. Curators decide themselves; placements are never guaranteed.`
+              : <>{p.adSpendIncluded ? "Advertising spend included" : "Advertising spend not included"}{p.adSpendNote ? ` — ${p.adSpendNote}` : "."}</>}
           </p>
           <div className="mt-auto pt-7">
             <ButtonLink href={`${ctaHref}${ctaHref.includes("?") ? "&" : "?"}package=${p.slug}`} variant={p.isHighlighted ? "primary" : "secondary"} className="w-full">

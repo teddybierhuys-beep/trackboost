@@ -29,6 +29,13 @@
       "when": 1798035680079,
       "tag": "0003_release_date",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798036431732,
+      "tag": "0004_package_kind_pitch_outcome",
+      "breakpoints": true
     }
   ]
 }

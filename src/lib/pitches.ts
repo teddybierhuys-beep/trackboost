@@ -186,6 +186,16 @@ export async function sendNextPitch(campaignId: string, staffId: string): Promis
   return ok ? { state: "sent", ...base } : { state: "failed", error: result.error ?? "Unknown error", ...base };
 }
 
+/** Curators actually contacted for a campaign, for the artist's own view: no email addresses. */
+export async function getContactedCurators(campaignId: string) {
+  return db
+    .select({ id: curatorPitches.id, playlistName: curators.playlistName, playlistUrl: curators.playlistUrl, followers: curators.followers, sentAt: curatorPitches.sentAt, outcome: curatorPitches.outcome })
+    .from(curatorPitches)
+    .innerJoin(curators, eq(curators.id, curatorPitches.curatorId))
+    .where(and(eq(curatorPitches.campaignId, campaignId), eq(curatorPitches.status, "sent")))
+    .orderBy(asc(curatorPitches.sentAt));
+}
+
 export async function getCampaignForPitching(id: string) {
   const [c] = await db.select().from(campaigns).where(eq(campaigns.id, id));
   return c ?? null;

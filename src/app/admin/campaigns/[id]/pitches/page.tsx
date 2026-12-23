@@ -62,7 +62,7 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
             ) : (
               <ul className="divide-y divide-white/[0.05]">
                 {rows.map(({ pitch, curator }) => (
-                  <PitchRow key={pitch.id} pitch={{ id: pitch.id, subject: pitch.subject, body: pitch.body, selected: pitch.selected, status: pitch.status, error: pitch.error, sentAt: pitch.sentAt?.toISOString() ?? null }} curator={{ name: curator.name, email: curator.email, playlistName: curator.playlistName, playlistUrl: curator.playlistUrl, followers: curator.followers, optedOut: curator.optedOut, submissionSource: curator.submissionSource }} />
+                  <PitchRow key={pitch.id} pitch={{ id: pitch.id, subject: pitch.subject, body: pitch.body, selected: pitch.selected, status: pitch.status, error: pitch.error, sentAt: pitch.sentAt?.toISOString() ?? null, outcome: pitch.outcome }} curator={{ name: curator.name, email: curator.email, playlistName: curator.playlistName, playlistUrl: curator.playlistUrl, followers: curator.followers, optedOut: curator.optedOut, submissionSource: curator.submissionSource }} />
                 ))}
               </ul>
             )}
