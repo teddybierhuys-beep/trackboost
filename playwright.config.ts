@@ -54,6 +54,7 @@ export default defineConfig({
       // Dummy values: only used to verify webhook signatures locally, never sent to Stripe.
       STRIPE_SECRET_KEY: "sk_test_e2e_dummy",
       STRIPE_WEBHOOK_SECRET: "whsec_e2e_dummy_secret",
+      RESEND_WEBHOOK_SECRET: "whsec_ZTJlLXJlc2VuZC1zZWNyZXQ=",
     },
   },
 });

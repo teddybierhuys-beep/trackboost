@@ -13,6 +13,18 @@ export async function startNodeTasks() {
     };
     setTimeout(run, Number(process.env.CURATOR_BACKGROUND_FIRST_DELAY_MS ?? 3 * 60_000)).unref?.();
     setInterval(run, 2 * 3_600_000).unref?.();
+
+    // Curator replies: read the reply mailbox every 15 minutes (read-only).
+    const replies = async () => {
+      try {
+        const { checkReplies } = await import("@/lib/reply-checker");
+        await checkReplies();
+      } catch (err) {
+        console.error("[replies] could not run", err);
+      }
+    };
+    setTimeout(replies, Number(process.env.CURATOR_BACKGROUND_FIRST_DELAY_MS ?? 3 * 60_000) + 30_000).unref?.();
+    setInterval(replies, 15 * 60_000).unref?.();
   }
 
   // Log whether Stripe Tax is ready (visible in the Render logs).

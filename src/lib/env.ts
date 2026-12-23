@@ -22,6 +22,13 @@ const schema = z.object({
   // Email: "outbox" = stored in the database only, "resend" = send via Resend.
   EMAIL_PROVIDER: z.enum(["outbox", "resend"]).default("outbox"),
   RESEND_API_KEY: z.string().optional(),
+  /** Signing secret of the Resend webhook (whsec_…), for delivery/bounce events. */
+  RESEND_WEBHOOK_SECRET: z.string().optional(),
+  /** Mailbox that receives replies (EMAIL_REPLY_TO), read-only, to spot curator replies. */
+  IMAP_HOST: z.string().default("imap.transip.email"),
+  IMAP_PORT: z.coerce.number().int().default(993),
+  IMAP_USER: z.string().optional(),
+  IMAP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().default("TrackBoost <no-reply@trackboost.example>"),
   /** Where curator replies to pitch emails go (e.g. your team inbox). Optional. */
   EMAIL_REPLY_TO: z.string().optional(),

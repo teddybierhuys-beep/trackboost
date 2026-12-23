@@ -43,6 +43,13 @@
       "when": 1798040313109,
       "tag": "0005_curators_searched_at",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798053775172,
+      "tag": "0006_delivery_and_replies",
+      "breakpoints": true
     }
   ]
 }

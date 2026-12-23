@@ -29,7 +29,7 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
   await refreshDraftNames(c);
   const [rows, sentToday] = await Promise.all([getCampaignPitches(id), sentInLast24h()]);
   const limits = pitchLimits();
-  const active = rows.filter(({ pitch }) => pitch.status === "draft" || pitch.status === "sending" || pitch.status === "sent").length;
+  const active = rows.filter(({ pitch, delivery }) => (pitch.status === "draft" || pitch.status === "sending" || pitch.status === "sent") && delivery !== "bounced").length;
   const provider = env().EMAIL_PROVIDER;
   const pitchable = isPitchable(c);
   const queued = rows.filter((r) => r.pitch.status === "draft" && r.pitch.selected && !r.curator.optedOut).length;
@@ -64,8 +64,8 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
               <EmptyState icon={<ListMusic className="h-5 w-5" />} title="No emails prepared yet" text={pitchable ? "Use “Find curators” below. Matching curators are added and an email is written for each." : "Approve the campaign first. Curators are then searched and emails prepared automatically."} />
             ) : (
               <ul className="divide-y divide-white/[0.05]">
-                {rows.map(({ pitch, curator }) => (
-                  <PitchRow key={pitch.id} pitch={{ id: pitch.id, subject: pitch.subject, body: pitch.body, selected: pitch.selected, status: pitch.status, error: pitch.error, sentAt: pitch.sentAt?.toISOString() ?? null, outcome: pitch.outcome }} curator={{ name: curator.name, email: curator.email, playlistName: curator.playlistName, playlistUrl: curator.playlistUrl, followers: curator.followers, optedOut: curator.optedOut, submissionSource: curator.submissionSource }} />
+                {rows.map(({ pitch, curator, delivery }) => (
+                  <PitchRow key={pitch.id} pitch={{ id: pitch.id, subject: pitch.subject, body: pitch.body, selected: pitch.selected, status: pitch.status, error: pitch.error, sentAt: pitch.sentAt?.toISOString() ?? null, outcome: pitch.outcome, delivery, replyAt: pitch.replyAt?.toISOString() ?? null, replySnippet: pitch.replySnippet, replyMentionsAdded: pitch.replyMentionsAdded }} curator={{ name: curator.name, email: curator.email, playlistName: curator.playlistName, playlistUrl: curator.playlistUrl, followers: curator.followers, optedOut: curator.optedOut, submissionSource: curator.submissionSource }} />
                 ))}
               </ul>
             )}

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { campaigns, curatorPitches, curators, type Campaign } from "@/db/schema";
+import { emailOutbox, campaigns, curatorPitches, curators, type Campaign } from "@/db/schema";
 import { env } from "@/lib/env";
 import { deliverEmail } from "@/lib/email";
 import { curatorMatches, defaultPitch, renamePitch, renderPitch, spotifyTrackId } from "@/lib/pitch-text";
@@ -42,9 +42,10 @@ async function releaseStuckPitches() {
 export async function getCampaignPitches(campaignId: string) {
   await releaseStuckPitches();
   return db
-    .select({ pitch: curatorPitches, curator: curators })
+    .select({ pitch: curatorPitches, curator: curators, delivery: emailOutbox.deliveryStatus })
     .from(curatorPitches)
     .innerJoin(curators, eq(curators.id, curatorPitches.curatorId))
+    .leftJoin(emailOutbox, eq(emailOutbox.id, curatorPitches.outboxId))
     .where(eq(curatorPitches.campaignId, campaignId))
     .orderBy(asc(curatorPitches.createdAt), asc(curators.name));
 }
@@ -179,28 +180,34 @@ export async function sendNextPitch(campaignId: string, staffId: string): Promis
   const ok = result.status !== "failed";
   await db
     .update(curatorPitches)
-    .set(ok ? { status: "sent" } : { status: "failed", error: result.error ?? "Unknown error" })
+    .set(ok ? { status: "sent", outboxId: result.outboxId } : { status: "failed", outboxId: result.outboxId, error: result.error ?? "Unknown error" })
     .where(eq(curatorPitches.id, claim.row.id));
 
   const base = { to: cur.email, playlist: cur.playlistName, waitSeconds: intervalSeconds, sentToday: claim.sentToday, remaining: claim.remaining };
   return ok ? { state: "sent", ...base } : { state: "failed", error: result.error ?? "Unknown error", ...base };
 }
 
-/** Pitches for a campaign that are prepared, sending or sent (not removed/skipped/failed). */
+/** Pitches for a campaign that are prepared, sending or sent (not removed/skipped/failed, not bounced). */
 export async function pitchCount(campaignId: string): Promise<number> {
   const [r] = await db
     .select({ n: count() })
     .from(curatorPitches)
-    .where(and(eq(curatorPitches.campaignId, campaignId), inArray(curatorPitches.status, ["draft", "sending", "sent"])));
+    .leftJoin(emailOutbox, eq(emailOutbox.id, curatorPitches.outboxId))
+    .where(and(
+      eq(curatorPitches.campaignId, campaignId),
+      inArray(curatorPitches.status, ["draft", "sending", "sent"]),
+      sql`${emailOutbox.deliveryStatus} is distinct from 'bounced'`,
+    ));
   return r?.n ?? 0;
 }
 
 /** Curators actually contacted for a campaign, for the artist's own view: no email addresses. */
 export async function getContactedCurators(campaignId: string) {
   return db
-    .select({ id: curatorPitches.id, playlistName: curators.playlistName, playlistUrl: curators.playlistUrl, followers: curators.followers, sentAt: curatorPitches.sentAt, outcome: curatorPitches.outcome })
+    .select({ id: curatorPitches.id, playlistName: curators.playlistName, playlistUrl: curators.playlistUrl, followers: curators.followers, sentAt: curatorPitches.sentAt, outcome: curatorPitches.outcome, delivery: emailOutbox.deliveryStatus })
     .from(curatorPitches)
     .innerJoin(curators, eq(curators.id, curatorPitches.curatorId))
+    .leftJoin(emailOutbox, eq(emailOutbox.id, curatorPitches.outboxId))
     .where(and(eq(curatorPitches.campaignId, campaignId), eq(curatorPitches.status, "sent")))
     .orderBy(asc(curatorPitches.sentAt));
 }

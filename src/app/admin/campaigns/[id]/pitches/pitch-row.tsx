@@ -6,7 +6,7 @@ import { PITCH_OUTCOMES } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { Field, FormMessage, Input, SubmitButton, Textarea, type FormState } from "@/components/ui/form";
 
-type Pitch = { id: string; subject: string; body: string; selected: boolean; status: "draft" | "sending" | "sent" | "failed" | "skipped"; error: string | null; sentAt: string | null; outcome?: string | null };
+type Pitch = { id: string; subject: string; body: string; selected: boolean; status: "draft" | "sending" | "sent" | "failed" | "skipped"; error: string | null; sentAt: string | null; outcome?: string | null; delivery?: string | null; replyAt?: string | null; replySnippet?: string | null; replyMentionsAdded?: boolean };
 type Cur = { name: string; email: string; playlistName: string; playlistUrl: string; followers: number | null; optedOut: boolean; submissionSource: string };
 
 const STATUS = {
@@ -15,6 +15,12 @@ const STATUS = {
   failed: { tone: "danger", label: "Failed" },
   skipped: { tone: "neutral", label: "Skipped" },
 } as const;
+const DELIVERY: Record<string, { tone: "success" | "warning" | "danger"; label: string }> = {
+  delivered: { tone: "success", label: "Delivered" },
+  delayed: { tone: "warning", label: "Delivery delayed" },
+  bounced: { tone: "danger", label: "Bounced: not delivered" },
+  complained: { tone: "danger", label: "Marked as spam" },
+};
 
 export function PitchRow({ pitch, curator }: { pitch: Pitch; curator: Cur }) {
   const [selected, setSelected] = useState(pitch.selected);
@@ -42,8 +48,12 @@ export function PitchRow({ pitch, curator }: { pitch: Pitch; curator: Cur }) {
               <span className="text-xs text-fg-subtle">{curator.email}</span>
               {curator.optedOut && <Badge tone="danger">Opted out</Badge>}
               {pitch.status !== "draft" && <Badge tone={STATUS[pitch.status].tone}>{STATUS[pitch.status].label}</Badge>}
+              {pitch.delivery && pitch.delivery in DELIVERY && <Badge tone={DELIVERY[pitch.delivery].tone}>{DELIVERY[pitch.delivery].label}</Badge>}
+              {pitch.replyAt && <Badge tone="violet">Replied</Badge>}
+              {pitch.replyMentionsAdded && pitch.outcome !== "added" && <Badge tone="warning">Reply mentions adding: check</Badge>}
             </span>
             <span className="mt-0.5 block truncate text-[13px] text-fg-muted">{pitch.subject}</span>
+            {pitch.replySnippet && <span className="mt-1 block rounded-lg bg-white/[0.03] px-2.5 py-1.5 text-[13px] text-fg-muted">“{pitch.replySnippet}”</span>}
             {pitch.error && pitch.status !== "skipped" && <span className="block text-xs text-danger">{pitch.error}</span>}
           </summary>
           <div className="mt-3 space-y-4 rounded-xl border border-white/[0.06] bg-ink-900/50 p-4">

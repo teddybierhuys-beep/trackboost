@@ -330,6 +330,9 @@ export const emailOutbox = pgTable("email_outbox", {
   provider: text("provider").notNull(),
   providerId: text("provider_id"),
   error: text("error"),
+  /** Latest delivery event reported by the provider (Resend webhook): delivered | delayed | bounced | complained. */
+  deliveryStatus: text("delivery_status"),
+  deliveryAt: timestamp("delivery_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   sentAt: timestamp("sent_at", { withTimezone: true }),
 });
@@ -383,6 +386,13 @@ export const curatorPitches = pgTable(
     error: text("error"),
     /** What came of a sent pitch, set by staff: replied | added | declined (null = no reply yet). */
     outcome: text("outcome"),
+    /** The outbox row of the sent email, to match delivery events. */
+    outboxId: uuid("outbox_id"),
+    /** First reply found in the reply-to mailbox (read automatically). */
+    replyAt: timestamp("reply_at", { withTimezone: true }),
+    replySnippet: text("reply_snippet"),
+    /** The reply seems to say the song was added; staff confirm by setting outcome. */
+    replyMentionsAdded: boolean("reply_mentions_added").notNull().default(false),
     ...timestamps,
   },
   (t) => [

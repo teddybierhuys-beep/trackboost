@@ -75,3 +75,31 @@ test("Playlist Pitch package: money-back rule on pricing and terms, artist sees 
   await expect(section.getByText("Added to playlist")).toBeVisible();
   await expect(page.getByText("good.curator@curators.test")).toHaveCount(0);
 });
+
+test("Resend delivery reports: signed webhook marks a pitch bounced, unsigned calls are refused", async ({ page, request }) => {
+  const { createHmac } = await import("node:crypto");
+  const [p] = await sql`select p.id, p.campaign_id from curator_pitches p join campaigns c on c.id = p.campaign_id join curators k on k.id = p.curator_id where c.name = 'Winter Love' and p.status = 'sent' and k.playlist_name = 'Indie Nederland Fresh' limit 1`;
+  const [o] = await sql`insert into email_outbox (to_email, template, subject, html, text, status, provider, provider_id)
+    values ('good.curator@curators.test', 'curator_pitch', 'Pitch', '<p>x</p>', 'x', 'sent', 'resend', 're_e2e_bounce') returning id`;
+  await sql`update curator_pitches set outbox_id = ${o.id} where id = ${p.id}`;
+
+  const send = (type: string, signed = true) => {
+    const body = JSON.stringify({ type, created_at: new Date().toISOString(), data: { email_id: "re_e2e_bounce" } });
+    const id = `msg_${type}`;
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sig = createHmac("sha256", Buffer.from("e2e-resend-secret")).update(`${id}.${ts}.${body}`).digest("base64");
+    return request.post("/api/webhooks/resend", { data: body, headers: { "content-type": "application/json", "svix-id": id, "svix-timestamp": ts, "svix-signature": signed ? `v1,${sig}` : "v1,forged" } });
+  };
+  expect((await send("email.bounced", false)).status()).toBe(400);
+  expect((await send("email.bounced")).status()).toBe(200);
+  expect((await send("email.delivered")).status()).toBe(200); // late event: must not undo the bounce
+  const [row] = await sql`select delivery_status from email_outbox where id = ${o.id}`;
+  expect(row.delivery_status).toBe("bounced");
+
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.goto(`/admin/campaigns/${p.campaign_id}/pitches`);
+  await expect(page.getByText("Bounced: not delivered")).toBeVisible();
+  await page.goto(`/dashboard/campaigns/${p.campaign_id}`);
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Curators contacted" }) });
+  await expect(section.getByText("Indie Nederland Fresh")).toHaveCount(0);
+});

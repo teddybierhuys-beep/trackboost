@@ -31,3 +31,12 @@ decisions. Nothing here has been activated on your behalf.
 | Campaign reminder / scheduled emails | The email module is ready; needs a scheduler (e.g. Vercel Cron) calling a new route. |
 | Analytics cookies | None used. If added, replace the cookie notice with a real consent banner first. |
 | Mollie instead of Stripe | Payment code is behind one module (`src/lib/payments`); a Mollie provider can be added next to Stripe. |
+
+## Curator email follow-up (delivery + replies)
+- Resend → Webhooks → Add endpoint `https://trackboost.nl/api/webhooks/resend`, events
+  `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`.
+  Copy the signing secret (whsec_…) into Render → Environment as `RESEND_WEBHOOK_SECRET`.
+- Render → Environment: `IMAP_PASSWORD` = password of the info@trackboost.nl mailbox (TransIP).
+  Optional: `IMAP_USER` (defaults to EMAIL_REPLY_TO), `IMAP_HOST` (imap.transip.email), `IMAP_PORT` (993).
+  The mailbox is read every 15 minutes, read-only (nothing is marked read, moved or deleted).
+  Replies are linked to the curator's latest pitch; "stop"/"unsubscribe"/"afmelden" opts the curator out.
