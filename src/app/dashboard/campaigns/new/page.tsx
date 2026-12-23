@@ -57,6 +57,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
           draftId={draftId}
           hasArtwork={hasArtwork}
           emailVerified={!!user.emailVerifiedAt}
+          canSkipPayment={user.role === "admin"}
         />
       )}
     </>

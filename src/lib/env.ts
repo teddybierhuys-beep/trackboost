@@ -28,6 +28,13 @@ const schema = z.object({
   /** Team inbox for notifications (new paid campaign, contact form). Defaults to EMAIL_REPLY_TO. */
   STAFF_NOTIFY_EMAIL: z.union([z.literal(""), z.email("STAFF_NOTIFY_EMAIL must be an email address")]).optional(),
 
+  // Spotify Web API (Client Credentials, public data only) for "Find curators".
+  SPOTIFY_CLIENT_ID: z.string().optional(),
+  SPOTIFY_CLIENT_SECRET: z.string().optional(),
+  /** Only for automated tests (a fake Spotify server). Leave unset in production. */
+  SPOTIFY_ACCOUNTS_URL: z.string().url().default("https://accounts.spotify.com"),
+  SPOTIFY_API_URL: z.string().url().default("https://api.spotify.com"),
+
   // Curator pitch emails: safety limits for the "Send all" button.
   PITCH_DAILY_LIMIT: z.coerce.number().int().min(1).max(200).default(20),
   PITCH_INTERVAL_SECONDS: z.coerce.number().int().min(0).max(3600).default(30),

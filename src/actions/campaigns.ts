@@ -66,12 +66,15 @@ export async function saveCampaign(_: FormState, form: FormData): Promise<FormSt
     }
   }
 
+  // Admins can run campaigns for TrackBoost's own releases without paying themselves.
+  const internal = intent === "submit" && form.get("internal") === "on" && user.role === "admin";
+
   const data = {
     ...parsed.data,
     packageName: pkg.name,
     packagePriceCents: pkg.priceCents,
     artworkFileId,
-    status: intent === "submit" ? ("submitted" as const) : ("draft" as const),
+    status: internal ? ("approved" as const) : intent === "submit" ? ("submitted" as const) : ("draft" as const),
     submittedAt: intent === "submit" ? new Date() : null,
   };
 
@@ -80,7 +83,7 @@ export async function saveCampaign(_: FormState, form: FormData): Promise<FormSt
       ? await tx.update(campaigns).set(data).where(eq(campaigns.id, existing.id)).returning()
       : await tx.insert(campaigns).values({ ...data, userId: user.id, reference: campaignReference() }).returning();
     let order: typeof orders.$inferSelect | null = null;
-    if (intent === "submit") {
+    if (intent === "submit" && !internal) {
       [order] = await tx
         .insert(orders)
         .values({ reference: orderReference(), userId: user.id, campaignId: campaign.id, packageName: pkg.name, amountCents: pkg.priceCents, currency: pkg.currency })
@@ -91,6 +94,10 @@ export async function saveCampaign(_: FormState, form: FormData): Promise<FormSt
 
   revalidatePath("/dashboard");
   if (intent === "draft") redirect(`/dashboard/campaigns/${campaign.id}?saved=1`);
+  if (internal) {
+    await addTimelineEntry({ campaignId: campaign.id, authorId: user.id, kind: "status_change", visibility: "artist", body: "Internal campaign created by TrackBoost for its own release (no payment). Status: Approved." });
+    redirect(`/admin/campaigns/${campaign.id}/pitches`);
+  }
 
   await addTimelineEntry({ campaignId: campaign.id, authorId: user.id, kind: "status_change", visibility: "artist", body: "Campaign submitted. Our team will review it shortly." });
   await sendEmail(user.email, "campaignSubmitted", { campaign: campaign.name, reference: campaign.reference, url: appUrl(`/dashboard/campaigns/${campaign.id}`) });

@@ -41,6 +41,11 @@ export default defineConfig({
       PAYMENT_PROVIDER: "test",
       EMAIL_PROVIDER: "outbox",
       STAFF_NOTIFY_EMAIL: "team@e2e.test",
+      // Fake Spotify API started in global-setup.ts.
+      SPOTIFY_CLIENT_ID: "e2e-id",
+      SPOTIFY_CLIENT_SECRET: "e2e-secret",
+      SPOTIFY_ACCOUNTS_URL: "http://localhost:3199",
+      SPOTIFY_API_URL: "http://localhost:3199",
       // Fast and small so the "Send all" limits can be tested in seconds.
       PITCH_INTERVAL_SECONDS: "1",
       PITCH_DAILY_LIMIT: "2",

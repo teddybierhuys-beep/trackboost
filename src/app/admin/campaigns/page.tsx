@@ -7,7 +7,9 @@ import { campaigns, users } from "@/db/schema";
 import { SearchBar } from "@/components/admin/search-bar";
 import { CampaignTable } from "@/components/campaign-table";
 import { EmptyState, PageHeader, Section } from "@/components/ui/page";
-import { requireStaff } from "@/lib/auth/guards";
+import { isAdmin, requireStaff } from "@/lib/auth/guards";
+import { Plus } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
 import { CAMPAIGN_STATUSES, STATUS_LABEL } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Campaigns" };
@@ -41,7 +43,7 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Campaigns" description="Review submissions, manage delivery and publish results." />
+      <PageHeader title="Campaigns" description="Review submissions, manage delivery and publish results." actions={isAdmin(me) && <ButtonLink href="/dashboard/campaigns/new" variant="secondary"><Plus className="h-4 w-4" /> Own release (internal)</ButtonLink>} />
       <nav aria-label="Filter by status" className="-mx-1 mb-5 flex gap-1 overflow-x-auto pb-1">
         {tab("/admin/campaigns", "All", !status && !sp.mine, counts.filter((c) => c.status !== "draft").reduce((t, c) => t + c.n, 0))}
         {tab("/admin/campaigns?mine=1", "Assigned to me", !!sp.mine)}

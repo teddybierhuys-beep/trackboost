@@ -10,12 +10,14 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { COUNTRIES } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { getCampaignForPitching, getCampaignPitches, isPitchable, pitchLimits, sentInLast24h } from "@/lib/pitches";
+import { spotifyConfigured } from "@/lib/spotify";
+import { FindCurators } from "./find-curators";
 import { PitchRow } from "./pitch-row";
 import { PitchSender } from "./pitch-sender";
 
 export const metadata: Metadata = { title: "Curator pitches" };
 
-export default async function PitchesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prepared?: string; error?: string }> }) {
+export default async function PitchesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prepared?: string; error?: string; added?: string }> }) {
   await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -39,12 +41,18 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
       />
       {provider === "outbox" && <p className="mb-6 rounded-lg border border-warning/25 bg-warning/10 px-4 py-3 text-sm text-warning">Test mode: no email provider is connected, so pitches are stored in the Email outbox but NOT delivered to curators.</p>}
       {prepared !== null && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">{prepared === 0 ? "No new matching curators found. Everyone who fits has already been pitched this track, or add more curators." : `${prepared} pitch email${prepared === 1 ? "" : "s"} prepared. Check them below, then press Send all.`}</p>}
+      {sp.added !== undefined && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">{sp.added} new curator{sp.added === "1" ? "" : "s"} added to your list.</p>}
       {sp.error && <p role="alert" className="mb-6 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-danger">{sp.error}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
+          {pitchable && (
+            <Section title="1. Find curators on Spotify" description={`Searches playlists for ${c.genre} in ${c.targetCountries.map((x) => COUNTRIES[x] ?? x).join(", ")}. New curators are added to your list and an email is prepared for each.`}>
+              <FindCurators campaignId={c.id} configured={spotifyConfigured()} defaultKeywords="" />
+            </Section>
+          )}
           <Section
-            title={`Emails (${rows.length})`}
+            title={`${pitchable ? "2. " : ""}Emails (${rows.length})`}
             description="Untick an email to leave it out, or open it to change the text. A curator never gets the same track twice."
             actions={pitchable && <form action={preparePitches}><input type="hidden" name="campaignId" value={c.id} /><Button size="sm" variant="secondary"><Sparkles className="h-4 w-4" /> Prepare emails</Button></form>}
           >

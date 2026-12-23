@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { buildQueries, cleanDescription, evaluatePlaylist } from "@/lib/curator-finder";
+
+const base = { id: "x", name: "Indie Nederland", url: "", ownerId: "someone", ownerName: "Curator", tracks: 50, followers: 2000 };
+const ctx = { genre: "Indie", countries: ["NL"] };
+
+describe("curator finder rules", () => {
+  it("accepts a curator who publishes an email and asks for submissions", () => {
+    const r = evaluatePlaylist({ ...base, description: "Fresh indie. Submissions: hi@curator.nl" }, ctx);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.candidate.email).toBe("hi@curator.nl");
+      expect(r.candidate.matchedCountries).toEqual(["NL"]);
+      expect(r.candidate.score).toBeGreaterThan(70);
+    }
+  });
+  it("never accepts paid placement", () => {
+    for (const d of ["Submit: a@b.nl, small fee per song", "Submit via SubmitHub a@b.nl", "Send music a@b.nl €5"]) {
+      const r = evaluatePlaylist({ ...base, description: d }, ctx);
+      expect(r.ok).toBe(false);
+    }
+  });
+  it("skips playlists without an email or without an invitation", () => {
+    expect(evaluatePlaylist({ ...base, description: "Best indie songs" }, ctx).ok).toBe(false);
+    expect(evaluatePlaylist({ ...base, description: "by a@b.nl" }, ctx).ok).toBe(false);
+  });
+  it("skips Spotify's own editorial playlists", () => {
+    expect(evaluatePlaylist({ ...base, ownerId: "spotify", description: "Submissions a@b.nl" }, ctx).ok).toBe(false);
+  });
+  it("decodes Spotify's HTML descriptions", () => {
+    expect(cleanDescription('Submit &#x2F; contact: <a href="mailto:x@y.nl">x@y.nl</a> &amp; more')).toBe("Submit / contact: x@y.nl & more");
+  });
+  it("builds a small set of searches with country words and extra words", () => {
+    const q = buildQueries("Dance", ["NL", "DE"], ["nu disco"]);
+    expect(q).toContain("nu disco submissions");
+    expect(q).toContain("dance nederland");
+    expect(q).toContain("dance deutschland");
+    expect(q.length).toBeLessThanOrEqual(12);
+  });
+});

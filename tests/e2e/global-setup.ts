@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import http from "node:http";
 import postgres from "postgres";
 import { TEST_DB } from "../../playwright.config";
 
@@ -11,4 +12,28 @@ export default async function globalSetup() {
   const env = { ...process.env, DATABASE_URL: TEST_DB, ADMIN_EMAIL: "admin@e2e.test", ADMIN_PASSWORD: "Admin-Password-123" };
   execSync("npx tsx scripts/migrate.ts", { env, stdio: "inherit" });
   execSync("npx tsx scripts/seed.ts", { env, stdio: "inherit" });
+
+  // A tiny fake Spotify API for the "Find curators" test (the app's SPOTIFY_*_URL point here).
+  const playlist = (id: string, name: string, description: string) => ({
+    id, name, description, external_urls: { spotify: `https://open.spotify.com/playlist/${id}` },
+    owner: { id: `owner-${id}`, display_name: `${name} curator` }, tracks: { total: 80 },
+  });
+  const PLAYLISTS = [
+    playlist("FakeGoodPlaylist000001", "Indie Nederland Fresh", "New indie from the Netherlands. Submissions: good.curator@curators.test"),
+    playlist("FakePaidPlaylist000002", "Indie Paid Promo", "Submit via paid@curators.test - fee €10 per track"),
+    playlist("FakeNoMailPlaylist0003", "Indie Chill", "Just good songs"),
+  ];
+  const server = http.createServer((req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url?.startsWith("/api/token")) return res.end(JSON.stringify({ access_token: "fake", expires_in: 3600 }));
+    if (req.url?.startsWith("/v1/search")) {
+      const offset = Number(new URL(req.url, "http://x").searchParams.get("offset") ?? 0);
+      return res.end(JSON.stringify({ playlists: { items: offset === 0 ? PLAYLISTS : [] } }));
+    }
+    if (req.url?.startsWith("/v1/playlists/")) return res.end(JSON.stringify({ followers: { total: 1234 } }));
+    res.statusCode = 404;
+    res.end("{}");
+  });
+  await new Promise<void>((r) => server.listen(3199, r));
+  return async () => { server.close(); };
 }
