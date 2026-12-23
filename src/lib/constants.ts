@@ -20,6 +20,9 @@ export const COUNTRIES: Record<string, string> = {
   VN: "Vietnam",
 };
 
+/** Package name used for TrackBoost's own releases (no payment). */
+export const OWN_RELEASE_PACKAGE = "Own release (internal)";
+
 export const CAMPAIGN_STATUSES = [
   "draft", "submitted", "under_review", "approved", "in_progress", "completed", "rejected",
 ] as const;

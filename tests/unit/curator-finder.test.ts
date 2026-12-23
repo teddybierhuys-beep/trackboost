@@ -35,6 +35,8 @@ describe("curator finder rules", () => {
     expect(q).toContain("nu disco submissions");
     expect(q).toContain("dance nederland");
     expect(q).toContain("dance deutschland");
-    expect(q.length).toBeLessThanOrEqual(12);
+    expect(q.length).toBeLessThanOrEqual(30);
+    expect(buildQueries("Other", [], []).length).toBeGreaterThan(3);
+    expect(buildQueries("Pop", ["NL"], [], "Winter Love")).toContain("winter submissions");
   });
 });

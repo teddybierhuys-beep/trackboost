@@ -43,7 +43,7 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Campaigns" description="Review submissions, manage delivery and publish results." actions={isAdmin(me) && <ButtonLink href="/dashboard/campaigns/new" variant="secondary"><Plus className="h-4 w-4" /> Own release (internal)</ButtonLink>} />
+      <PageHeader title="Campaigns" description="Review submissions, manage delivery and publish results." actions={isAdmin(me) && <ButtonLink href="/admin/campaigns/own-release" variant="secondary"><Plus className="h-4 w-4" /> Own release</ButtonLink>} />
       <nav aria-label="Filter by status" className="-mx-1 mb-5 flex gap-1 overflow-x-auto pb-1">
         {tab("/admin/campaigns", "All", !status && !sp.mine, counts.filter((c) => c.status !== "draft").reduce((t, c) => t + c.n, 0))}
         {tab("/admin/campaigns?mine=1", "Assigned to me", !!sp.mine)}

@@ -32,7 +32,9 @@ export async function findCuratorsAction(_: FinderState, form: FormData): Promis
     const r = await searchCurators(c, extra, MAX_RESULTS);
     return {
       ok: true,
-      message: `${r.checked} playlists checked. ${r.candidates.length} new curator${r.candidates.length === 1 ? "" : "s"} publicly invite submissions by email.`,
+      message: `${r.checked} playlists checked. ${r.candidates.length} new curator${r.candidates.length === 1 ? "" : "s"} publicly invite submissions by email.${
+        r.candidates.length === 0 && r.rejected["already in your curator list"] ? ` ${r.rejected["already in your curator list"]} fitting curators are already in your list (see the emails above).` : ""
+      }${r.candidates.length < 5 ? " Tip: add search words such as a mood, a related genre or the season, or pick more countries." : ""}`,
       candidates: r.candidates,
       queries: r.queries,
       rejected: r.rejected,

@@ -31,10 +31,9 @@ const STEPS = [
   { title: "Review", fields: [] },
 ] as const;
 
-export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVerified, canSkipPayment }: {
-  packages: Pkg[]; initial: WizardValues; draftId?: string; hasArtwork?: boolean; emailVerified: boolean; canSkipPayment?: boolean;
+export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVerified }: {
+  packages: Pkg[]; initial: WizardValues; draftId?: string; hasArtwork?: boolean; emailVerified: boolean;
 }) {
-  const [internal, setInternal] = useState(false);
   const [state, action] = useActionState<FormState, FormData>(saveCampaign, null);
   const [step, setStep] = useState(0);
   const [v, setV] = useState<WizardValues>(initial);
@@ -391,12 +390,6 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
               By submitting you confirm you own or control the rights to this music. We review every campaign before it starts. We never guarantee streams or playlist placements. If we reject your campaign, your service fee is refunded in full.
               {pkg && !pkg.adSpendIncluded && <> Advertising spend is not included in this package and will be agreed with you separately.</>}
             </div>
-            {canSkipPayment && (
-              <label className="mt-4 flex items-start gap-3 rounded-lg border border-violet-500/25 bg-violet-500/[0.06] p-4 text-[13px] leading-5 text-fg-muted">
-                <input type="checkbox" name="internal" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="mt-0.5 h-4 w-4 accent-violet-600" />
-                <span><span className="font-medium text-fg">Internal campaign (admin only).</span> For your own releases: no payment and no order. The campaign is approved straight away, so you can find curators and send pitches.</span>
-              </label>
-            )}
             {!emailVerified && (
               <p className="mt-4 rounded-lg border border-warning/25 bg-warning/10 p-3 text-[13px] text-warning">Confirm your email address to submit. You can save this campaign as a draft now.</p>
             )}
@@ -412,8 +405,8 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
             {step < STEPS.length - 1 ? (
               <Button type="button" onClick={next}>Continue <ArrowRight className="h-4 w-4" /></Button>
             ) : (
-              <SubmitButton name="intent" value="submit" disabled={!emailVerified} pendingLabel={internal ? "Creating and finding curators… (up to a minute)" : "Submitting…"}>
-                {internal ? "Create internal campaign" : "Submit & continue to payment"}
+              <SubmitButton name="intent" value="submit" disabled={!emailVerified} pendingLabel="Submitting…">
+                Submit & continue to payment
               </SubmitButton>
             )}
           </div>

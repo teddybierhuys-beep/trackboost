@@ -30,20 +30,39 @@ export function genreTerms(genre: string): string[] {
   return map[genre] ?? [genre.toLowerCase()];
 }
 
-/** The searches to run for a campaign (kept small: Spotify allows few requests). */
-export function buildQueries(genre: string, countries: string[], extra: string[] = []): string[] {
-  const g = genreTerms(genre)[0] ?? "";
+/** Season/theme words in a track title that are worth searching for (e.g. "Winter Love" → winter). */
+const THEME_WORDS: Record<string, string[]> = {
+  winter: ["winter"], christmas: ["christmas"], xmas: ["christmas"], kerst: ["christmas", "kerst"], holiday: ["holiday", "christmas"],
+  summer: ["summer"], zomer: ["summer", "zomer"], spring: ["spring"], autumn: ["autumn"], fall: ["autumn"], love: ["love songs"],
+  night: ["late night"], rain: ["rainy day"], road: ["road trip"], chill: ["chill"],
+};
+export function themeTerms(title: string): string[] {
+  const words = title.toLowerCase().split(/[^a-z]+/);
+  return [...new Set(words.flatMap((w) => THEME_WORDS[w] ?? []))];
+}
+
+/**
+ * The searches to run for a campaign. Broad on purpose: most playlists have no email or don't
+ * invite submissions, so we need a few hundred playlists to find a couple of dozen curators.
+ */
+export function buildQueries(genre: string, countries: string[], extra: string[] = [], title = ""): string[] {
+  const terms = genreTerms(genre).slice(0, 2);
+  const g = terms[0] ?? "";
   const words = extra.map((w) => w.trim().toLowerCase()).filter(Boolean).slice(0, 4);
   const q: string[] = [];
-  for (const w of words) q.push(w, `${w} submissions`);
-  if (g) {
-    q.push(`${g} submissions`, `${g} submit`, `${g} new music`, `${g} indie`);
-    for (const c of countries.slice(0, 3)) {
-      const local = COUNTRY_WORDS[c]?.[0];
-      if (local) q.push(`${g} ${local}`);
-    }
+  for (const w of words) q.push(`${w} submissions`, w);
+  for (const t of themeTerms(title)) q.push(`${t} submissions`, `${t} ${g || "songs"}`.trim(), `${t} playlist`);
+  if (g) q.push(`${g} submissions`, `${g} submit`, `${g} new music`, `new ${g}`);
+  if (terms[1]) q.push(`${terms[1]} submissions`);
+  for (const c of countries.slice(0, 6)) {
+    const local = COUNTRY_WORDS[c]?.[0];
+    if (!local) continue;
+    if (g) q.push(`${g} ${local}`);
+    q.push(`${local} submissions`, `new music ${local}`);
   }
-  return [...new Set(q)].slice(0, 12);
+  // General curator searches, useful for every genre (and the only ones for "Other").
+  q.push("playlist submissions", "submit your music", "independent artists", "new music friday submissions", "indie artists submit");
+  return [...new Set(q)].slice(0, 30);
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", nbsp: " " };
@@ -66,7 +85,7 @@ const INVITE_TERMS = ["submit", "submission", "submissions", "submit your", "sen
 /** Signs that a curator charges money or uses a paid submission platform. Never pitch these. */
 export const PAID_TERMS = ["paid", "pay", "payment", "price", "fee", "fees", "buy", "guaranteed", "guarantee", "promo package",
   "promotion service", "submithub", "groover", "playlistpush", "daily playlists", "betaald", "kosten"];
-const MISMATCH = ["sleep", "meditation", "kids", "christmas", "workout", "study", "white noise"];
+const MISMATCH = ["sleep", "meditation", "kids", "workout", "study", "white noise"];
 
 export type Candidate = {
   playlistId: string;
@@ -84,7 +103,7 @@ export type Rejected = { playlistName: string; reason: string };
 
 export function evaluatePlaylist(
   p: { id: string; name: string; description: string; url: string; ownerId: string; ownerName: string; tracks: number | null; followers: number | null },
-  ctx: { genre: string; countries: string[]; extra?: string[] },
+  ctx: { genre: string; countries: string[]; extra?: string[]; title?: string },
 ): { ok: true; candidate: Candidate } | { ok: false; rejected: Rejected } {
   const desc = cleanDescription(p.description);
   const text = `${p.name} ${desc}`.toLowerCase();
@@ -98,9 +117,9 @@ export function evaluatePlaylist(
 
   const reasons: string[] = [];
   let score = 0;
-  const gTerms = [...genreTerms(ctx.genre), ...(ctx.extra ?? []).map((w) => w.toLowerCase())].filter(Boolean);
+  const gTerms = [...genreTerms(ctx.genre), ...(ctx.extra ?? []).map((w) => w.toLowerCase()), ...themeTerms(ctx.title ?? "")].filter(Boolean);
   const genreHit = gTerms.find((t) => has(text, t));
-  if (genreHit) { score += 40; reasons.push(`genre: ${genreHit}`); }
+  if (genreHit) { score += 40; reasons.push(`fits: ${genreHit}`); }
   const matchedCountries = ctx.countries.filter((c) => (COUNTRY_WORDS[c] ?? []).some((w) => has(text, w)));
   if (matchedCountries.length) { score += 15; reasons.push(`country: ${matchedCountries.join(", ")}`); }
   if (has(text, "submissions") || has(text, "submit") || has(text, "send your")) { score += 15; reasons.push("asks for submissions"); }
@@ -109,7 +128,8 @@ export function evaluatePlaylist(
   else if (f < 100) { score += 2; reasons.push(`${f} followers (very small)`); }
   else if (f <= 100_000) { score += 20; reasons.push(`${f.toLocaleString("en")} followers`); }
   else { score += 10; reasons.push(`${f.toLocaleString("en")} followers (large, competitive)`); }
-  if (MISMATCH.some((t) => has(text, t))) { score -= 25; reasons.push("theme may not fit"); }
+  const wanted = `${ctx.title ?? ""} ${(ctx.extra ?? []).join(" ")}`;
+  if (MISMATCH.some((t) => has(text, t) && !has(wanted, t))) { score -= 25; reasons.push("theme may not fit"); }
   if (p.tracks !== null && p.tracks > 1000) { score -= 10; reasons.push(`${p.tracks} tracks (dumping ground)`); }
 
   return {

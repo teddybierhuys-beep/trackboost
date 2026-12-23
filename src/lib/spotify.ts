@@ -95,6 +95,13 @@ export async function searchPlaylists(q: string, opts: { market?: string; pages?
   return out;
 }
 
+/** Title and artist names of one track (null if Spotify doesn't know it). */
+export async function trackInfo(id: string): Promise<{ name: string; artists: string } | null> {
+  const t = await api<{ name?: string; artists?: { name?: string }[] }>(`tracks/${id}`, {});
+  if (!t?.name) return null;
+  return { name: t.name, artists: (t.artists ?? []).map((a) => a.name).filter(Boolean).join(", ") };
+}
+
 /** Follower count and full description of one playlist. */
 export async function playlistDetails(id: string): Promise<{ followers: number | null; description: string | null }> {
   const d = await api<{ followers?: { total?: number }; description?: string }>(`playlists/${id}`, { fields: "followers.total,description" });

@@ -4,25 +4,18 @@ import { ADMIN, login, sql } from "./helpers";
 test("admin creates an internal campaign for an own release, finds curators on Spotify and gets emails prepared", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
   await page.goto("/admin/campaigns");
-  await page.getByRole("link", { name: "Own release (internal)" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Campaign name").fill("Winterlove E2E");
-  await page.getByLabel("Artist name").fill("Air Sky Music");
-  await page.getByLabel("Spotify track URL").fill("https://open.spotify.com/track/09LkHm0LtyYjf6pTaqvk6q");
+  await page.getByRole("link", { name: "Own release" }).click();
+  // Only the link, a genre and countries (Netherlands, Belgium, Germany and UK are pre-selected).
+  await page.getByLabel("Spotify track link").fill("https://open.spotify.com/track/6bjoowMeRYgtlMGIaLq545?si=abc");
   await page.getByLabel("Genre").selectOption("Indie");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Search countries").fill("Nether");
-  await page.getByLabel("Netherlands").check();
-  await page.getByLabel("Ideal audience").fill("Indie listeners in the Netherlands who like dreamy pop.");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Campaign goals").fill("Test the curator outreach with our own winter single.");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel(/Internal campaign/).check();
-  await page.getByRole("button", { name: "Create internal campaign" }).click();
+  await page.getByRole("button", { name: "Create and find curators" }).click();
   await expect(page).toHaveURL(/\/pitches\?/);
+  await expect(page.getByRole("link", { name: "Winter Love" })).toBeVisible();
 
   // No order or payment was created.
-  const orders = await sql`select o.id from orders o join campaigns c on c.id = o.campaign_id where c.name = 'Winterlove E2E'`;
+  const [camp] = await sql`select artist_name, status, target_countries from campaigns where name = 'Winter Love'`;
+  expect(camp).toMatchObject({ artist_name: "AirSky Music", status: "approved", target_countries: ["NL", "BE", "DE", "GB"] });
+  const orders = await sql`select o.id from orders o join campaigns c on c.id = o.campaign_id where c.name = 'Winter Love'`;
   expect(orders.length).toBe(0);
 
   // Curators were searched and emails prepared automatically (nothing sent).
@@ -33,4 +26,9 @@ test("admin creates an internal campaign for an own release, finds curators on S
   // Searching again finds nothing new: the curator is already in the list.
   await page.getByRole("button", { name: "Find curators" }).click();
   await expect(page.getByText(/3 playlists checked\. 0 new curators/)).toBeVisible();
+});
+
+test("only admins can open the own-release form", async ({ page }) => {
+  const res = await page.request.get("/admin/campaigns/own-release", { maxRedirects: 0 });
+  expect(res.status()).toBe(307);
 });

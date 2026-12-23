@@ -97,6 +97,15 @@ export const campaignSchema = z.object({
   goals: trimmed(1500).min(20, "Describe your goals in at least 20 characters."),
 });
 
+/** Admin shortcut for TrackBoost's own releases: only the essentials. */
+export const ownReleaseSchema = z.object({
+  spotifyTrackUrl: campaignSchema.shape.spotifyTrackUrl,
+  genre: campaignSchema.shape.genre,
+  targetCountries: campaignSchema.shape.targetCountries,
+  name: trimmed(100),
+  artistName: trimmed(80),
+});
+
 export const contactSchema = z.object({
   name: trimmed(100).min(2, "Enter your name."),
   email,

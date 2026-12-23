@@ -11,12 +11,13 @@ import { curatorSchema } from "@/lib/validation";
 export type SearchResult = { checked: number; candidates: Candidate[]; queries: string[]; rejected: Record<string, number> };
 
 /** Searches Spotify for playlists whose curators publicly invite submissions by email (skips curators already in the list). */
-export async function searchCurators(c: Pick<Campaign, "genre" | "targetCountries">, extra: string[] = [], max = 40): Promise<SearchResult> {
-  const queries = buildQueries(c.genre, c.targetCountries, extra);
-  const market = c.targetCountries[0];
+export async function searchCurators(c: Pick<Campaign, "genre" | "targetCountries" | "name">, extra: string[] = [], max = 40): Promise<SearchResult> {
+  const queries = buildQueries(c.genre, c.targetCountries, extra, c.name);
   const found = new Map<string, SpotifyPlaylist>();
+  const deadline = Date.now() + 45_000; // keep the page responsive
   for (const q of queries) {
-    for (const p of await searchPlaylists(q, { market, pages: 2 })) if (!found.has(p.id)) found.set(p.id, p);
+    if (Date.now() > deadline) break;
+    for (const p of await searchPlaylists(q, { pages: 3 })) if (!found.has(p.id)) found.set(p.id, p);
   }
   const url = (id: string) => `https://open.spotify.com/playlist/${id}`;
   const urls = [...found.keys()].map(url);
@@ -25,7 +26,7 @@ export async function searchCurators(c: Pick<Campaign, "genre" | "targetCountrie
   );
   const knownEmails = new Set((await db.select({ email: curators.email }).from(curators)).map((r) => r.email));
 
-  const ctx = { genre: c.genre, countries: c.targetCountries, extra };
+  const ctx = { genre: c.genre, countries: c.targetCountries, extra, title: c.name };
   const rejected: Record<string, number> = {};
   const reject = (reason: string) => { rejected[reason] = (rejected[reason] ?? 0) + 1; };
   const candidates: Candidate[] = [];
@@ -67,7 +68,7 @@ export async function addCandidates(c: Pick<Campaign, "genre" | "targetCountries
 }
 
 /** Good matches only, so the automatic run doesn't fill the list with weak ones. */
-const AUTO_MIN_SCORE = 50;
+const AUTO_MIN_SCORE = 45;
 const AUTO_MAX = 25;
 
 export type AutoResult = { added: number; prepared: number } | { error: string } | null;
