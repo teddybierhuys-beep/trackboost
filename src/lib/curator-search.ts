@@ -11,8 +11,10 @@ import { curatorSchema } from "@/lib/validation";
 export type SearchResult = { checked: number; candidates: Candidate[]; queries: string[]; rejected: Record<string, number> };
 
 /** Searches Spotify for playlists whose curators publicly invite submissions by email (skips curators already in the list). */
-export async function searchCurators(c: Pick<Campaign, "genre" | "targetCountries" | "name">, extra: string[] = [], max = 40): Promise<SearchResult> {
-  const queries = buildQueries(c.genre, c.targetCountries, extra, c.name);
+export async function searchCurators(c: Pick<Campaign, "genre" | "targetCountries" | "name" | "audienceDescription" | "goals">, extra: string[] = [], max = 40): Promise<SearchResult> {
+  // The artist's own answers (title, audience, goals) give the style and mood words to search for.
+  const context = `${c.name} ${c.audienceDescription} ${c.goals}`;
+  const queries = buildQueries(c.genre, c.targetCountries, extra, context);
   const found = new Map<string, SpotifyPlaylist>();
   const deadline = Date.now() + 45_000; // keep the page responsive
   for (const q of queries) {
@@ -26,7 +28,7 @@ export async function searchCurators(c: Pick<Campaign, "genre" | "targetCountrie
   );
   const knownEmails = new Set((await db.select({ email: curators.email }).from(curators)).map((r) => r.email));
 
-  const ctx = { genre: c.genre, countries: c.targetCountries, extra, title: c.name };
+  const ctx = { genre: c.genre, countries: c.targetCountries, extra, context };
   const rejected: Record<string, number> = {};
   const reject = (reason: string) => { rejected[reason] = (rejected[reason] ?? 0) + 1; };
   const candidates: Candidate[] = [];

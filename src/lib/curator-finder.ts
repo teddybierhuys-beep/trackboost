@@ -30,28 +30,48 @@ export function genreTerms(genre: string): string[] {
   return map[genre] ?? [genre.toLowerCase()];
 }
 
-/** Season/theme words in a track title that are worth searching for (e.g. "Winter Love" → winter). */
+/**
+ * Style, mood and season words worth searching for. Found in the campaign's own answers
+ * (title, ideal audience, goals), so artists don't have to answer extra questions.
+ * Key = word or phrase in their text, value = what we search for.
+ */
 const THEME_WORDS: Record<string, string[]> = {
-  winter: ["winter"], christmas: ["christmas"], xmas: ["christmas"], kerst: ["christmas", "kerst"], holiday: ["holiday", "christmas"],
-  summer: ["summer"], zomer: ["summer", "zomer"], spring: ["spring"], autumn: ["autumn"], fall: ["autumn"], love: ["love songs"],
-  night: ["late night"], rain: ["rainy day"], road: ["road trip"], chill: ["chill"],
+  winter: ["winter"], christmas: ["christmas"], xmas: ["christmas"], kerst: ["christmas"], holiday: ["holiday"],
+  summer: ["summer"], zomer: ["summer"], spring: ["spring"], autumn: ["autumn"], herfst: ["autumn"],
+  chill: ["chill"], relaxed: ["chill"], rustig: ["chill"], calm: ["chill"], dreamy: ["dreamy"], "dream pop": ["dream pop"],
+  upbeat: ["upbeat"], happy: ["feel good"], vrolijk: ["feel good"], "feel good": ["feel good"], uplifting: ["uplifting"],
+  sad: ["sad songs"], melancholic: ["melancholic"], romantic: ["romantic"], "love songs": ["love songs"],
+  energetic: ["energetic"], party: ["party"], dancefloor: ["dance"], dansbaar: ["dance"], danceable: ["dance"],
+  acoustic: ["acoustic"], akoestisch: ["acoustic"], piano: ["piano"], melodic: ["melodic"], deep: ["deep"],
+  "nu disco": ["nu disco"], disco: ["disco"], "melodic house": ["melodic house"], "deep house": ["deep house"],
+  "indie pop": ["indie pop"], "synth pop": ["synthpop"], synthpop: ["synthpop"], "dance pop": ["dance pop"],
+  "late night": ["late night"], "road trip": ["road trip"], night: ["late night"], driving: ["driving"],
+  focus: ["focus"], lounge: ["lounge"], cozy: ["cozy"], cosy: ["cozy"], gezellig: ["cozy"],
 };
-export function themeTerms(title: string): string[] {
-  const words = title.toLowerCase().split(/[^a-z]+/);
-  return [...new Set(words.flatMap((w) => THEME_WORDS[w] ?? []))];
+/** Theme searches from free text, most specific first (max 4 to keep the number of searches small). */
+export function themeTerms(text: string): string[] {
+  const t = ` ${text.toLowerCase().replace(/[^a-z]+/g, " ")} `;
+  const keys = Object.keys(THEME_WORDS).sort((x, y) => y.length - x.length);
+  const out: string[] = [];
+  for (const k of keys) {
+    if (!t.includes(` ${k} `)) continue;
+    // "disco" adds nothing once "nu disco" is in.
+    for (const v of THEME_WORDS[k]) if (!out.some((o) => o.includes(v))) out.push(v);
+  }
+  return out.slice(0, 4);
 }
 
 /**
  * The searches to run for a campaign. Broad on purpose: most playlists have no email or don't
  * invite submissions, so we need a few hundred playlists to find a couple of dozen curators.
  */
-export function buildQueries(genre: string, countries: string[], extra: string[] = [], title = ""): string[] {
+export function buildQueries(genre: string, countries: string[], extra: string[] = [], context = ""): string[] {
   const terms = genreTerms(genre).slice(0, 2);
   const g = terms[0] ?? "";
   const words = extra.map((w) => w.trim().toLowerCase()).filter(Boolean).slice(0, 4);
   const q: string[] = [];
   for (const w of words) q.push(`${w} submissions`, w);
-  for (const t of themeTerms(title)) q.push(`${t} submissions`, `${t} ${g || "songs"}`.trim(), `${t} playlist`);
+  for (const t of themeTerms(context)) q.push(`${t} submissions`, `${t} ${g || "songs"}`.trim(), `${t} playlist`);
   if (g) q.push(`${g} submissions`, `${g} submit`, `${g} new music`, `new ${g}`);
   if (terms[1]) q.push(`${terms[1]} submissions`);
   for (const c of countries.slice(0, 6)) {
@@ -103,7 +123,7 @@ export type Rejected = { playlistName: string; reason: string };
 
 export function evaluatePlaylist(
   p: { id: string; name: string; description: string; url: string; ownerId: string; ownerName: string; tracks: number | null; followers: number | null },
-  ctx: { genre: string; countries: string[]; extra?: string[]; title?: string },
+  ctx: { genre: string; countries: string[]; extra?: string[]; context?: string },
 ): { ok: true; candidate: Candidate } | { ok: false; rejected: Rejected } {
   const desc = cleanDescription(p.description);
   const text = `${p.name} ${desc}`.toLowerCase();
@@ -117,7 +137,7 @@ export function evaluatePlaylist(
 
   const reasons: string[] = [];
   let score = 0;
-  const gTerms = [...genreTerms(ctx.genre), ...(ctx.extra ?? []).map((w) => w.toLowerCase()), ...themeTerms(ctx.title ?? "")].filter(Boolean);
+  const gTerms = [...genreTerms(ctx.genre), ...(ctx.extra ?? []).map((w) => w.toLowerCase()), ...themeTerms(ctx.context ?? "")].filter(Boolean);
   const genreHit = gTerms.find((t) => has(text, t));
   if (genreHit) { score += 40; reasons.push(`fits: ${genreHit}`); }
   const matchedCountries = ctx.countries.filter((c) => (COUNTRY_WORDS[c] ?? []).some((w) => has(text, w)));
@@ -128,7 +148,7 @@ export function evaluatePlaylist(
   else if (f < 100) { score += 2; reasons.push(`${f} followers (very small)`); }
   else if (f <= 100_000) { score += 20; reasons.push(`${f.toLocaleString("en")} followers`); }
   else { score += 10; reasons.push(`${f.toLocaleString("en")} followers (large, competitive)`); }
-  const wanted = `${ctx.title ?? ""} ${(ctx.extra ?? []).join(" ")}`;
+  const wanted = `${ctx.context ?? ""} ${(ctx.extra ?? []).join(" ")}`;
   if (MISMATCH.some((t) => has(text, t) && !has(wanted, t))) { score -= 25; reasons.push("theme may not fit"); }
   if (p.tracks !== null && p.tracks > 1000) { score -= 10; reasons.push(`${p.tracks} tracks (dumping ground)`); }
 

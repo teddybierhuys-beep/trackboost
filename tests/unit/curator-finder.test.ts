@@ -40,3 +40,11 @@ describe("curator finder rules", () => {
     expect(buildQueries("Pop", ["NL"], [], "Winter Love")).toContain("winter submissions");
   });
 });
+
+describe("style words from the campaign's own answers", () => {
+  it("picks mood and season words from title, audience and goals", async () => {
+    const { themeTerms } = await import("@/lib/curator-finder");
+    expect(themeTerms("Winter Love. Fans of dreamy nu disco who like cosy evenings")).toEqual(expect.arrayContaining(["winter", "dreamy", "nu disco", "cozy"]));
+    expect(themeTerms("Reach new listeners")).toEqual([]);
+  });
+});
