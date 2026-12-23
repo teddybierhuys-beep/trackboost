@@ -7,6 +7,7 @@ import { env } from "@/lib/env";
 import { money } from "@/lib/format";
 import { shortCode } from "@/lib/ids";
 import { stripe } from "./stripe";
+import { stripeTaxStatus } from "./tax";
 
 export const paymentProvider = () => env().PAYMENT_PROVIDER;
 export const isTestMode = () => {
@@ -31,7 +32,8 @@ export async function startCheckout(order: Order, customerEmail: string): Promis
     return `/checkout/test/${p.id}`;
   }
 
-  const automaticTax = env().STRIPE_AUTOMATIC_TAX === "true";
+  // Only ask Stripe to add VAT once Stripe Tax is fully set up; otherwise checkout would fail.
+  const automaticTax = (await stripeTaxStatus()).state === "active";
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
     // Prices on the site include VAT; Stripe Tax works out the VAT part per country.

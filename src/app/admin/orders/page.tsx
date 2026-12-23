@@ -12,12 +12,14 @@ import { EmptyState, PageHeader, Section } from "@/components/ui/page";
 import { requireAdmin } from "@/lib/auth/guards";
 import { dateTime, money } from "@/lib/format";
 import { paymentProvider } from "@/lib/payments";
+import { stripeTaxStatus } from "@/lib/payments/tax";
 
 export const metadata: Metadata = { title: "Orders & refunds" };
 
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ refunded?: string; error?: string; status?: string; q?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
+  const tax = await stripeTaxStatus();
   const STATUSES = ["pending", "paid", "refunded", "partially_refunded", "failed", "cancelled"] as const;
   const status = STATUSES.find((s) => s === sp.status);
   const q = sp.q?.trim().slice(0, 100);
@@ -38,7 +40,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Orders & refunds"
-        description={<>Payment provider: <Badge tone={paymentProvider() === "test" ? "warning" : "violet"}>{paymentProvider() === "test" ? "Built-in test checkout" : "Stripe"}</Badge></>}
+        description={<>Payment provider: <Badge tone={paymentProvider() === "test" ? "warning" : "violet"}>{paymentProvider() === "test" ? "Built-in test checkout" : "Stripe"}</Badge>{paymentProvider() === "stripe" && <> · VAT: <Badge tone={tax.state === "active" ? "success" : tax.state === "off" ? "neutral" : "warning"}>{tax.state === "active" ? "calculated by Stripe Tax" : tax.state === "off" ? "off" : tax.state === "pending" ? `Stripe Tax not ready${tax.missing.length ? ` (missing: ${tax.missing.join(", ")})` : ""}` : "status unknown"}</Badge></>}</>}
         actions={rows.length > 0 && <a href="/admin/orders/export" className={buttonClass("secondary", "sm")}><Download className="h-4 w-4" /> Export CSV</a>}
       />
       {sp.refunded && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">Refund recorded.</p>}

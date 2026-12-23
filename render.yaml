@@ -34,6 +34,8 @@ services:
         value: "false"
       - key: PAYMENT_PROVIDER
         value: stripe
+      - key: STRIPE_AUTOMATIC_TAX
+        value: "true"
       - key: ALLOW_LIVE_PAYMENTS
         value: "false"
       - key: EMAIL_PROVIDER
