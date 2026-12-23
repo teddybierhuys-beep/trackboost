@@ -11,13 +11,14 @@ import { COUNTRIES } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { getCampaignForPitching, getCampaignPitches, isPitchable, pitchLimits, refreshDraftNames, sentInLast24h } from "@/lib/pitches";
 import { spotifyConfigured } from "@/lib/spotify";
+import { CURATOR_TARGET } from "@/lib/curator-search";
 import { FindCurators } from "./find-curators";
 import { PitchRow } from "./pitch-row";
 import { PitchSender } from "./pitch-sender";
 
 export const metadata: Metadata = { title: "Curator pitches" };
 
-export default async function PitchesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prepared?: string; error?: string; added?: string; auto?: string }> }) {
+export default async function PitchesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prepared?: string; error?: string; added?: string; auto?: string; note?: string }> }) {
   await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -28,6 +29,7 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
   await refreshDraftNames(c);
   const [rows, sentToday] = await Promise.all([getCampaignPitches(id), sentInLast24h()]);
   const limits = pitchLimits();
+  const active = rows.filter(({ pitch }) => pitch.status === "draft" || pitch.status === "sending" || pitch.status === "sent").length;
   const provider = env().EMAIL_PROVIDER;
   const pitchable = isPitchable(c);
   const queued = rows.filter((r) => r.pitch.status === "draft" && r.pitch.selected && !r.curator.optedOut).length;
@@ -45,6 +47,7 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
       {prepared !== null && (
         <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">
           {sp.added !== undefined && `${sp.auto ? "Curators searched automatically: " : ""}${sp.added} new curator${sp.added === "1" ? "" : "s"} added to your list. `}
+          {sp.note && `${sp.note} `}
           {prepared === 0 ? "No new emails: everyone who fits has already been pitched this track. Try “Find more curators” with other words." : `${prepared} pitch email${prepared === 1 ? "" : "s"} prepared. Check them below, then press Send all.`}
         </p>
       )}
@@ -54,7 +57,7 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
         <div className="min-w-0 space-y-6">
           <Section
             title={`Emails (${rows.length})`}
-            description="Untick an email to leave it out, or open it to change the text. A curator never gets the same track twice."
+            description={`${active} of ${CURATOR_TARGET} curators we aim for${active < CURATOR_TARGET && pitchable ? " — use “Find more curators” below to add more" : ""}. Untick an email to leave it out, or open it to change the text. A curator never gets the same track twice. At most ${limits.daily} emails go out per 24 hours, so a bigger list takes more than a day.`}
             actions={pitchable && <form action={preparePitches}><input type="hidden" name="campaignId" value={c.id} /><Button size="sm" variant="secondary"><Sparkles className="h-4 w-4" /> Prepare emails</Button></form>}
           >
             {rows.length === 0 ? (

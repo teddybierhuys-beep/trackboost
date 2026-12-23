@@ -70,9 +70,10 @@ type RawPlaylist = {
 };
 
 /** Searches public playlists (Spotify returns at most 10 per page). */
-export async function searchPlaylists(q: string, opts: { market?: string; pages?: number } = {}): Promise<SpotifyPlaylist[]> {
+export async function searchPlaylists(q: string, opts: { market?: string; pages?: number; startPage?: number } = {}): Promise<SpotifyPlaylist[]> {
   const out: SpotifyPlaylist[] = [];
-  for (let page = 0; page < (opts.pages ?? 2); page++) {
+  const first = opts.startPage ?? 0;
+  for (let page = first; page < first + (opts.pages ?? 2); page++) {
     const data = await api<{ playlists?: { items?: (RawPlaylist | null)[] } }>("search", {
       q, type: "playlist", limit: 10, offset: page * 10, ...(opts.market ? { market: opts.market } : {}),
     });

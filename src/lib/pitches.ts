@@ -186,6 +186,15 @@ export async function sendNextPitch(campaignId: string, staffId: string): Promis
   return ok ? { state: "sent", ...base } : { state: "failed", error: result.error ?? "Unknown error", ...base };
 }
 
+/** Pitches for a campaign that are prepared, sending or sent (not removed/skipped/failed). */
+export async function pitchCount(campaignId: string): Promise<number> {
+  const [r] = await db
+    .select({ n: count() })
+    .from(curatorPitches)
+    .where(and(eq(curatorPitches.campaignId, campaignId), inArray(curatorPitches.status, ["draft", "sending", "sent"])));
+  return r?.n ?? 0;
+}
+
 /** Curators actually contacted for a campaign, for the artist's own view: no email addresses. */
 export async function getContactedCurators(campaignId: string) {
   return db

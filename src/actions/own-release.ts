@@ -64,6 +64,6 @@ export async function createOwnReleaseAction(_: FormState, form: FormData): Prom
   revalidatePath("/admin/campaigns");
 
   const found = await autoFindCurators(campaign, admin.id);
-  const q = found && "added" in found ? `?added=${found.added}&prepared=${found.prepared}&auto=1` : found ? `?error=${encodeURIComponent(found.error)}` : "";
+  const q = found && "added" in found ? `?added=${found.added}&prepared=${found.prepared}&auto=1${found.note ? `&note=${encodeURIComponent(found.note)}` : ""}` : found ? `?error=${encodeURIComponent(found.error)}` : "";
   redirect(`/admin/campaigns/${campaign.id}/pitches${q}`);
 }

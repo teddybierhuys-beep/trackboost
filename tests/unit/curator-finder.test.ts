@@ -48,3 +48,18 @@ describe("style words from the campaign's own answers", () => {
     expect(themeTerms("Reach new listeners")).toEqual([]);
   });
 });
+
+describe("second search round", () => {
+  it("uses related styles and skips searches that already ran", async () => {
+    const { buildRelatedQueries, buildQueries, evaluatePlaylist } = await import("@/lib/curator-finder");
+    const first = buildQueries("Pop", ["NL"], [], "Winter Love");
+    const second = buildRelatedQueries("Pop", "Winter Love", first);
+    expect(second).toContain("indie pop submissions");
+    expect(second.some((q) => first.includes(q))).toBe(false);
+    expect(buildRelatedQueries("Other").length).toBeGreaterThan(5);
+    // A related style counts as a fit, a bit less than the genre itself.
+    const p = { id: "x", name: "Synthpop Finds", url: "", ownerId: "o", ownerName: "C", tracks: 40, followers: 900, description: "Submissions: a@b.nl" };
+    const r = evaluatePlaylist(p, { genre: "Pop", countries: [], related: ["synthpop"] });
+    expect(r.ok && r.candidate.reasons.join(" ")).toContain("related style: synthpop");
+  });
+});

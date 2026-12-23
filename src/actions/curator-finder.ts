@@ -3,8 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertAdmin } from "@/lib/auth/guards";
 import type { Candidate } from "@/lib/curator-finder";
-import { addCandidates, searchCurators } from "@/lib/curator-search";
-import { getCampaignForPitching, isPitchable, prepareCampaignPitches } from "@/lib/pitches";
+import { addCandidates, CURATOR_TARGET, searchCurators } from "@/lib/curator-search";
+import { getCampaignForPitching, isPitchable, pitchCount, prepareCampaignPitches } from "@/lib/pitches";
 import { rateLimit } from "@/lib/rate-limit";
 import { spotifyConfigured, SpotifyError } from "@/lib/spotify";
 
@@ -29,12 +29,19 @@ export async function findCuratorsAction(_: FinderState, form: FormData): Promis
 
   const extra = String(form.get("keywords") ?? "").split(",").map((w) => w.trim()).filter((w) => w.length > 1 && w.length < 40);
   try {
-    const r = await searchCurators(c, extra, MAX_RESULTS);
+    const have = await pitchCount(c.id);
+    const r = await searchCurators(c, extra, MAX_RESULTS, Math.max(5, CURATOR_TARGET - have));
+    const n = r.candidates.length;
+    const reach = have + n;
+    const why =
+      r.stoppedBy === "spotify-limit" ? " Spotify's request limit was reached, so the search stopped early; try again later (the limit resets within a day)."
+      : reach < CURATOR_TARGET ? ` That's ${reach} of the ${CURATOR_TARGET} we aim for: every search (${r.rounds} round${r.rounds === 1 ? "" : "s"}, related styles included) has been tried. Most playlists don't publish an email or ask for submissions. Try other words (a mood, a related genre), add countries, or search again in a few days.`
+      : "";
     return {
       ok: true,
-      message: `${r.checked} playlists checked. ${r.candidates.length} new curator${r.candidates.length === 1 ? "" : "s"} publicly invite submissions by email.${
-        r.candidates.length === 0 && r.rejected["already in your curator list"] ? ` ${r.rejected["already in your curator list"]} fitting curators are already in your list (see the emails above).` : ""
-      }${r.candidates.length < 5 ? " Tip: add search words such as a mood, a related genre or the season, or pick more countries." : ""}`,
+      message: `${r.checked} playlists checked. ${n} new curator${n === 1 ? "" : "s"} publicly invite submissions by email.${
+        n === 0 && r.rejected["already in your curator list"] ? ` ${r.rejected["already in your curator list"]} fitting curators are already in your list.` : ""
+      }${why}`,
       candidates: r.candidates,
       queries: r.queries,
       rejected: r.rejected,

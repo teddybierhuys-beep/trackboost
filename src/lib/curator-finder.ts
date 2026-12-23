@@ -61,6 +61,33 @@ export function themeTerms(text: string): string[] {
   return out.slice(0, 4);
 }
 
+/** Neighbouring styles, searched in a second round when the first one finds too few curators. */
+const RELATED: Record<string, string[]> = {
+  Pop: ["indie pop", "dance pop", "synthpop", "feel good"], Indie: ["indie pop", "alternative", "indie rock", "bedroom pop"],
+  Alternative: ["indie", "alt rock", "indie rock"], Dance: ["house", "nu disco", "edm"], House: ["deep house", "melodic house", "nu disco"],
+  Electronic: ["chill electronic", "synthwave", "downtempo"], Techno: ["melodic techno", "electronic"], "Hip-Hop": ["rap", "trap", "boom bap"],
+  Trap: ["rap", "hip hop"], "R&B": ["soul", "neo soul", "rnb"], Soul: ["r&b", "neo soul", "funk"], Funk: ["soul", "disco", "nu disco"],
+  Rock: ["indie rock", "alternative rock"], Metal: ["metalcore", "hard rock"], Punk: ["pop punk", "indie rock"],
+  "Singer-Songwriter": ["acoustic", "folk", "indie folk"], Folk: ["acoustic", "indie folk", "singer songwriter"],
+  "Lo-fi": ["chill beats", "chillhop"], Jazz: ["nu jazz", "jazz hop"], Latin: ["reggaeton", "latin pop"], Reggaeton: ["latin", "urbano"],
+  Afrobeats: ["afropop", "amapiano"], Country: ["americana", "country pop"], Ambient: ["chill", "downtempo"], Classical: ["neoclassical", "piano"],
+  "Drum & Bass": ["liquid dnb", "jungle"], "K-Pop": ["kpop", "asian pop"], Reggae: ["dancehall", "roots"], World: ["global", "folk"],
+  Gospel: ["christian", "worship"], Blues: ["blues rock", "soul"], Other: ["indie", "pop", "chill"],
+};
+export function relatedTerms(genre: string): string[] {
+  return RELATED[genre] ?? ["indie", "new music"];
+}
+
+/** Second-round searches: related styles and mood words, each combined with "submissions" or a playlist word. */
+export function buildRelatedQueries(genre: string, context = "", already: string[] = []): string[] {
+  const q: string[] = [];
+  for (const r of relatedTerms(genre)) q.push(`${r} submissions`, `${r} new music`, `new ${r}`);
+  for (const t of themeTerms(context)) for (const r of relatedTerms(genre).slice(0, 2)) q.push(`${t} ${r}`);
+  q.push("music submissions", "submit music playlist", "unsigned artists", "underground artists", "fresh finds");
+  const seen = new Set(already);
+  return [...new Set(q)].filter((x) => !seen.has(x)).slice(0, 25);
+}
+
 /**
  * The searches to run for a campaign. Broad on purpose: most playlists have no email or don't
  * invite submissions, so we need a few hundred playlists to find a couple of dozen curators.
@@ -123,7 +150,7 @@ export type Rejected = { playlistName: string; reason: string };
 
 export function evaluatePlaylist(
   p: { id: string; name: string; description: string; url: string; ownerId: string; ownerName: string; tracks: number | null; followers: number | null },
-  ctx: { genre: string; countries: string[]; extra?: string[]; context?: string },
+  ctx: { genre: string; countries: string[]; extra?: string[]; context?: string; related?: string[] },
 ): { ok: true; candidate: Candidate } | { ok: false; rejected: Rejected } {
   const desc = cleanDescription(p.description);
   const text = `${p.name} ${desc}`.toLowerCase();
@@ -139,7 +166,9 @@ export function evaluatePlaylist(
   let score = 0;
   const gTerms = [...genreTerms(ctx.genre), ...(ctx.extra ?? []).map((w) => w.toLowerCase()), ...themeTerms(ctx.context ?? "")].filter(Boolean);
   const genreHit = gTerms.find((t) => has(text, t));
+  const relatedHit = !genreHit && (ctx.related ?? []).find((t) => has(text, t));
   if (genreHit) { score += 40; reasons.push(`fits: ${genreHit}`); }
+  else if (relatedHit) { score += 30; reasons.push(`related style: ${relatedHit}`); }
   const matchedCountries = ctx.countries.filter((c) => (COUNTRY_WORDS[c] ?? []).some((w) => has(text, w)));
   if (matchedCountries.length) { score += 15; reasons.push(`country: ${matchedCountries.join(", ")}`); }
   if (has(text, "submissions") || has(text, "submit") || has(text, "send your")) { score += 15; reasons.push("asks for submissions"); }
