@@ -17,7 +17,7 @@ import { PitchSender } from "./pitch-sender";
 
 export const metadata: Metadata = { title: "Curator pitches" };
 
-export default async function PitchesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prepared?: string; error?: string; added?: string }> }) {
+export default async function PitchesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prepared?: string; error?: string; added?: string; auto?: string }> }) {
   await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -40,24 +40,23 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
         actions={<ButtonLink href="/admin/curators" variant="secondary"><ListMusic className="h-4 w-4" /> Manage curators</ButtonLink>}
       />
       {provider === "outbox" && <p className="mb-6 rounded-lg border border-warning/25 bg-warning/10 px-4 py-3 text-sm text-warning">Test mode: no email provider is connected, so pitches are stored in the Email outbox but NOT delivered to curators.</p>}
-      {prepared !== null && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">{prepared === 0 ? "No new matching curators found. Everyone who fits has already been pitched this track, or add more curators." : `${prepared} pitch email${prepared === 1 ? "" : "s"} prepared. Check them below, then press Send all.`}</p>}
-      {sp.added !== undefined && <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">{sp.added} new curator{sp.added === "1" ? "" : "s"} added to your list.</p>}
+      {prepared !== null && (
+        <p role="status" className="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">
+          {sp.added !== undefined && `${sp.auto ? "Curators searched automatically: " : ""}${sp.added} new curator${sp.added === "1" ? "" : "s"} added to your list. `}
+          {prepared === 0 ? "No new emails: everyone who fits has already been pitched this track. Try “Find more curators” with other words." : `${prepared} pitch email${prepared === 1 ? "" : "s"} prepared. Check them below, then press Send all.`}
+        </p>
+      )}
       {sp.error && <p role="alert" className="mb-6 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-danger">{sp.error}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
-          {pitchable && (
-            <Section title="1. Find curators on Spotify" description={`Searches playlists for ${c.genre} in ${c.targetCountries.map((x) => COUNTRIES[x] ?? x).join(", ")}. New curators are added to your list and an email is prepared for each.`}>
-              <FindCurators campaignId={c.id} configured={spotifyConfigured()} defaultKeywords="" />
-            </Section>
-          )}
           <Section
-            title={`${pitchable ? "2. " : ""}Emails (${rows.length})`}
+            title={`Emails (${rows.length})`}
             description="Untick an email to leave it out, or open it to change the text. A curator never gets the same track twice."
             actions={pitchable && <form action={preparePitches}><input type="hidden" name="campaignId" value={c.id} /><Button size="sm" variant="secondary"><Sparkles className="h-4 w-4" /> Prepare emails</Button></form>}
           >
             {rows.length === 0 ? (
-              <EmptyState icon={<ListMusic className="h-5 w-5" />} title="No emails prepared yet" text={pitchable ? "Press “Prepare emails” to write a pitch for every matching curator (same genre and country, not opted out)." : "Approve the campaign first. Pitches are only prepared for approved or running campaigns."} />
+              <EmptyState icon={<ListMusic className="h-5 w-5" />} title="No emails prepared yet" text={pitchable ? "Use “Find curators” below. Matching curators are added and an email is written for each." : "Approve the campaign first. Curators are then searched and emails prepared automatically."} />
             ) : (
               <ul className="divide-y divide-white/[0.05]">
                 {rows.map(({ pitch, curator }) => (
@@ -66,6 +65,11 @@ export default async function PitchesPage({ params, searchParams }: { params: Pr
               </ul>
             )}
           </Section>
+          {pitchable && (
+            <Section title={rows.length ? "Find more curators" : "Find curators"} description={`Searches Spotify playlists for ${c.genre} in ${c.targetCountries.map((x) => COUNTRIES[x] ?? x).join(", ")}..`}>
+              <FindCurators campaignId={c.id} configured={spotifyConfigured()} defaultKeywords="" />
+            </Section>
+          )}
         </div>
         <div className="space-y-6">
           <Section title="Send">

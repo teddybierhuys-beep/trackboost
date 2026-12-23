@@ -105,7 +105,7 @@ test("a curator never gets the same track twice", async ({ page }) => {
   await page.goto(`/admin/campaigns/${campaignId}/pitches`);
   const before = await sql`select count(*)::int as n from curator_pitches where campaign_id = ${campaignId}`;
   await page.getByRole("button", { name: "Prepare emails" }).click();
-  await expect(page.getByText("No new matching curators found.")).toBeVisible();
+  await expect(page.getByText(/No new emails: everyone who fits/)).toBeVisible();
   const after = await sql`select count(*)::int as n from curator_pitches where campaign_id = ${campaignId}`;
   expect(after[0].n).toBe(before[0].n);
   // The database refuses a second pitch of the same track to the same curator.

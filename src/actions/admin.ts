@@ -7,6 +7,8 @@ import { campaignMetrics, campaigns, contactMessages, packages, users, type Camp
 import type { FormState } from "@/components/ui/form";
 import { assertAdmin, assertStaff } from "@/lib/auth/guards";
 import { addTimelineEntry } from "@/lib/campaigns";
+import { autoFindCurators } from "@/lib/curator-search";
+import { getCampaignForPitching, isPitchable } from "@/lib/pitches";
 import { STATUS_LABEL, REPORT_MAX_BYTES } from "@/lib/constants";
 import { setContent } from "@/lib/content";
 import type { SiteContent } from "@/lib/content-defaults";
@@ -65,9 +67,16 @@ export async function changeCampaignStatus(_: FormState, form: FormData): Promis
     else if (status === "completed") await sendEmail(email, "campaignCompleted", { campaign: c.name, reference: c.reference, url });
     else await sendEmail(email, "campaignStatus", { campaign: c.name, reference: c.reference, status: STATUS_LABEL[status], url, note: note || undefined });
   }
+  // First time a campaign can be pitched: find curators and prepare emails straight away (nothing is sent).
+  let found = "";
+  if (!isPitchable(c) && (status === "approved" || status === "in_progress")) {
+    const fresh = await getCampaignForPitching(id);
+    const r = fresh ? await autoFindCurators(fresh, staff.id, staff.artistName ?? "The TrackBoost team") : null;
+    if (r && "added" in r) found = `&found=${r.added}&prepared=${r.prepared}`;
+  }
   revalidatePath(`/admin/campaigns/${id}`);
   // Redirect so the confirmation survives the page re-render (the review panel disappears after a decision).
-  redirect(`/admin/campaigns/${id}?changed=${status}${notify ? "&notified=1" : ""}`);
+  redirect(`/admin/campaigns/${id}?changed=${status}${notify ? "&notified=1" : ""}${found}`);
 }
 
 const scheduleSchema = z

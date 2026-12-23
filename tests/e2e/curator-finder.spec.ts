@@ -19,17 +19,18 @@ test("admin creates an internal campaign for an own release, finds curators on S
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel(/Internal campaign/).check();
   await page.getByRole("button", { name: "Create internal campaign" }).click();
-  await expect(page).toHaveURL(/\/pitches$/);
+  await expect(page).toHaveURL(/\/pitches\?/);
 
   // No order or payment was created.
   const orders = await sql`select o.id from orders o join campaigns c on c.id = o.campaign_id where c.name = 'Winterlove E2E'`;
   expect(orders.length).toBe(0);
 
-  await page.getByRole("button", { name: "Find curators" }).click();
-  await expect(page.getByText(/3 playlists checked\. 1 curator/)).toBeVisible();
-  await expect(page.getByText(/good.curator@curators.test · 1,234 followers/)).toBeVisible();
+  // Curators were searched and emails prepared automatically (nothing sent).
+  await expect(page.getByText("Curators searched automatically: 1 new curator added to your list. 1 pitch email prepared.")).toBeVisible();
+  await expect(page.getByText("good.curator@curators.test").first()).toBeVisible();
   await expect(page.getByText("paid@curators.test")).toHaveCount(0);
-  await page.getByRole("button", { name: /Add 1 curator and prepare emails/ }).click();
-  await expect(page.getByText("1 new curator added to your list.")).toBeVisible();
-  await expect(page.getByText(/1 pitch email prepared/)).toBeVisible();
+
+  // Searching again finds nothing new: the curator is already in the list.
+  await page.getByRole("button", { name: "Find curators" }).click();
+  await expect(page.getByText(/3 playlists checked\. 0 new curators/)).toBeVisible();
 });

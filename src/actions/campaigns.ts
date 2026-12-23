@@ -7,6 +7,7 @@ import { campaigns, orders, packages } from "@/db/schema";
 import type { FormState } from "@/components/ui/form";
 import { assertUser } from "@/lib/auth/guards";
 import { addTimelineEntry } from "@/lib/campaigns";
+import { autoFindCurators } from "@/lib/curator-search";
 import { ARTWORK_MAX_BYTES } from "@/lib/constants";
 import { appUrl, sendEmail } from "@/lib/email";
 import { storeUpload, UploadError } from "@/lib/files";
@@ -96,7 +97,8 @@ export async function saveCampaign(_: FormState, form: FormData): Promise<FormSt
   if (intent === "draft") redirect(`/dashboard/campaigns/${campaign.id}?saved=1`);
   if (internal) {
     await addTimelineEntry({ campaignId: campaign.id, authorId: user.id, kind: "status_change", visibility: "artist", body: "Internal campaign created by TrackBoost for its own release (no payment). Status: Approved." });
-    redirect(`/admin/campaigns/${campaign.id}/pitches`);
+    const found = await autoFindCurators({ ...campaign, status: "approved" }, user.id, user.artistName ?? "The TrackBoost team");
+    redirect(`/admin/campaigns/${campaign.id}/pitches${found && "added" in found ? `?added=${found.added}&prepared=${found.prepared}&auto=1` : found ? `?error=${encodeURIComponent(found.error)}` : ""}`);
   }
 
   await addTimelineEntry({ campaignId: campaign.id, authorId: user.id, kind: "status_change", visibility: "artist", body: "Campaign submitted. Our team will review it shortly." });

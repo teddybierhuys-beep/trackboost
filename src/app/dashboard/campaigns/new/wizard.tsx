@@ -412,7 +412,7 @@ export function CampaignWizard({ packages, initial, draftId, hasArtwork, emailVe
             {step < STEPS.length - 1 ? (
               <Button type="button" onClick={next}>Continue <ArrowRight className="h-4 w-4" /></Button>
             ) : (
-              <SubmitButton name="intent" value="submit" disabled={!emailVerified} pendingLabel="Submitting…">
+              <SubmitButton name="intent" value="submit" disabled={!emailVerified} pendingLabel={internal ? "Creating and finding curators… (up to a minute)" : "Submitting…"}>
                 {internal ? "Create internal campaign" : "Submit & continue to payment"}
               </SubmitButton>
             )}

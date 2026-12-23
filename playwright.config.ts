@@ -27,7 +27,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec/ },
-    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
+    // Own visitor address, so the sign-up limit (10 per hour per IP) counts the phone separately.
+    { name: "mobile", use: { ...devices["Pixel 7"], extraHTTPHeaders: { "x-real-ip": "203.0.113.7" } }, testMatch: /mobile\.spec/ },
   ],
   webServer: {
     command: `npx next start -p ${PORT}`,
