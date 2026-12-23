@@ -9,7 +9,7 @@ import { spotifyConfigured } from "@/lib/spotify";
 /** Arbitrary but fixed key: only one server instance runs the background search at a time. */
 const LOCK_KEY = 74_201_918;
 /** Each campaign is searched again at most this often (new playlists appear slowly; Spotify limits requests). */
-const RESEARCH_AFTER_HOURS = 12;
+const RESEARCH_AFTER_HOURS = 4;
 /** Campaigns handled per run, to stay well within Spotify's limits. */
 const PER_RUN = 3;
 
@@ -43,7 +43,19 @@ export async function topUpCurators(): Promise<void> {
           if (/limit/i.test(r.error)) break;
         }
       }
-      if (handled === 0) console.info("[auto-curators] nothing to do");
+      if (handled === 0) {
+        // Say why, so the logs show what is waiting (campaigns searched recently come back later).
+        const running = await db.select().from(campaigns).where(inArray(campaigns.status, [...PITCHABLE_STATUSES]));
+        const waiting: string[] = [];
+        for (const c of running) {
+          const n = await pitchCount(c.id);
+          if (n < CURATOR_TARGET && c.curatorsSearchedAt) {
+            const next = new Date(c.curatorsSearchedAt.getTime() + RESEARCH_AFTER_HOURS * 3_600_000);
+            waiting.push(`${c.reference} "${c.name}" ${n}/${CURATOR_TARGET}, next search after ${next.toISOString().slice(11, 16)} UTC`);
+          }
+        }
+        console.info(`[auto-curators] nothing due now. ${running.length} running campaign(s)${waiting.length ? `; waiting: ${waiting.join("; ")}` : ", all at target"}`);
+      }
     } catch (err) {
       console.error("[auto-curators] run failed", err);
     }
